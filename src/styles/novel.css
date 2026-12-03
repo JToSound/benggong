@@ -1,0 +1,1541 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   novel.css —「病港・殘卷」視覺層（UI/UX 重做）
+   ══════════════════════════════════════════════════════════════════════════
+
+   為何要有一層獨立嘅視覺檔
+   ======================
+   現況有**三套 token** 同時存在：
+
+     1. `tokens.css`（V2，正確）；
+     2. `legacy-migrated.css` 開頭嘅舊 `:root`（`--accent-blue`＝藍、
+        `--accent-orange`＝橙、`--fg-secondary`、`--fs-xs: 11px`…）；
+     3. HUD 專用 `--hud-cyan` 等（出現咗兩次，重複定義）。
+
+   舊 `:root` 排喺 `tokens.css` **之後** → 同特異度之下「後者勝」→
+   V2 token 被靜默蓋走（實測：`--bg-elevated` 變 #222b39、`--fs-sm` 變 12px、
+   `--fs-xs` 變 11px < 12px 硬下限）。呢個就係「UI 唔靚」嘅**結構性根因**：
+   設計系統寫咗，但從來冇生效。
+
+   `legacy-migrated.css` 係由 `scripts/migrate_legacy_css.py` 產生，而三個
+   舊檔（`main.css`／`hud.css`／`timeline.css`）**已經刪除** → 腳本**無法**
+   重跑 → 該檔實際上已經係 source of truth，但**唔應該**手改一個標明
+   「自動產生」嘅檔（下次有人重跑就覆蓋）。
+
+   所以本檔嘅做法係：**喺最後載入嘅一層，把舊 token 名稱重新綁定到新主題**，
+   再喺同一層重寫元件外觀。呢個係唯一可以同時（a）唔改自動產生檔、
+   （b）唔用 `!important`、（c）覆蓋 `map.css`／`mobile.css`（runtime 注入，
+   排得更後）嘅做法 —— 靠**更高特異度**（`#app-root`／`#map-pane` 前綴）。
+
+   載入次序（`src/main.ts`）：
+     tokens → base → legacy-migrated → chronicle → layout → **novel（本檔）**
+     → map.css（runtime）→ mobile.css（runtime）
+   ⚠️ `map.css` / `mobile.css` 仍然會贏同特異度嘅規則 —— 所以本檔對
+      legend／控制項／面板用 ID 前綴提升特異度，而**唔會**改動版面尺寸
+      （闊度、snap、safe-area 一律留返俾 mobile.css／layout.css）。
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ──────────────────────────────────────────────────────────────────────────
+   1. 舊 token → 新主題（bridge）
+   ────────────────────────────────────────────────────────────────────────── */
+:root {
+  /* 表面（舊名） */
+  --bg-dark: var(--bg-base);
+  --bg-mid: var(--bg-surface);
+  --bg-light: var(--bg-elevated);
+  --bg-elevated: #15181b;
+  --bg-hover: #1f2327;
+
+  /* 文字（舊名） */
+  --fg-primary: var(--text-primary);
+  --fg-secondary: var(--text-secondary);
+  --fg-muted: var(--text-muted);
+  --fg-faint: #5f594f;
+
+  /* 強調（舊名）—— 全部收斂到「硃砂 / 苔綠 / 赭石 / 瘀紫 / 灰燼」 */
+  --accent-red: #c0392b;
+  --accent-orange: #b08a52;
+  --accent-yellow: #c9a44a;
+  --accent-green: #6f9a5f;
+  --accent-blue: #7d8f9c;
+  --accent-purple: #7a5c8f;
+  --accent-teal: #6f9a8f;
+
+  /* 邊框（舊名；值跟新主題，令舊元件同 V2 元件同一套線） */
+  --border: #24211d;
+  --border-strong: #3a352e;
+  --border-subtle: #1b1916;
+
+  /* HUD（舊名）—— 由霓虹青改為燭金，唔再係 cyber 觀感 */
+  --hud-cyan: #e8c07a;
+  --hud-cyan-dim: rgba(232, 192, 122, 0.32);
+  --hud-cyan-faint: rgba(232, 192, 122, 0.1);
+  --hud-amber: #b08a52;
+  --hud-danger: #c0392b;
+  --hud-safe: #6f9a5f;
+  --hud-violet: #7a5c8f;
+  --hairline: rgba(160, 140, 110, 0.18);
+  --hairline-strong: rgba(160, 140, 110, 0.34);
+
+  /* 字級：拉回 V2 階梯（舊檔把 --fs-xs 壓到 11px，低於 12px 硬下限） */
+  --fs-xs: 13px;
+  --fs-sm: 14px;
+  --fs-base: 14px;
+  --fs-md: 16px;
+  --fs-lg: 20px;
+  --fs-xl: 24px;
+}
+
+[data-theme="light"] {
+  --bg-elevated: #faf5e9;
+  --bg-hover: #efe6d2;
+
+  --fg-faint: #8a7f6d;
+
+  --accent-red: #a8231d;
+  --accent-orange: #8a6414;
+  --accent-yellow: #7d5f1f;
+  --accent-green: #3f6b34;
+  --accent-blue: #4f5f6b;
+  --accent-purple: #5e4570;
+  --accent-teal: #3f6b62;
+
+  --border: #d6cab2;
+  --border-strong: #b9a98c;
+  --border-subtle: #e2d8c4;
+
+  --hud-cyan: #7a4a12;
+  --hud-cyan-dim: rgba(122, 74, 18, 0.28);
+  --hud-cyan-faint: rgba(122, 74, 18, 0.08);
+  --hud-amber: #7d5f1f;
+  --hud-danger: #a8231d;
+  --hud-safe: #3f6b34;
+  --hud-violet: #5e4570;
+  --hairline: rgba(120, 100, 70, 0.2);
+  --hairline-strong: rgba(120, 100, 70, 0.36);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   2. 氣氛層（紙紋顆粒 ＋ 暗角）
+   ⚠️ 兩層都係 `position: fixed` + `pointer-events: none` —— 唔會搶事件、
+      亦唔會令任何 hit-test 失效。只畫一次，唔觸發 layout。
+   ────────────────────────────────────────────────────────────────────────── */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/*
+ * 顆粒：細尺度 fractalNoise → 令平面有「紙／底片」質感。
+ *
+ * ⚠️ 唔可以用 `mix-blend-mode`（2026-12-03 實測）
+ * -------------------------------------------------
+ * 全屏 fixed 元素 + `mix-blend-mode: overlay` 會令整個頁面被拉入**同一個
+ * 混合群組** → 每次地圖重繪（canvas + 1,796 個 SVG 節點）都要重新合成
+ * 全頁。後果唔止慢：`tests/map-interaction.e2e.test.ts` 嘅
+ * `page.click("#btn-toggle-panel", { force: true })` 會 **timeout 15s**
+ * （A/B 實測：開 blend → 失敗；關 blend → 通過）。
+ * 所以改為純 `opacity`（無混合模式）—— 視覺上仍然有細顆粒，但零合成成本。
+ */
+body::before {
+  /* ⚠️ 參數校準（2026-12-03）：baseFrequency 太高（0.85）＋ tile 太細（180px）
+     會喺 1:1 平鋪之下出現**摩爾斜紋**（實測截圖可見 45° 條紋）。
+     改用較低頻（0.32）＋ 較大 tile（260px）→ 出「斑駁」而唔係條紋。 */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.32' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+  background-size: 260px 260px;
+  opacity: 0.035;
+}
+
+/* 暗角：四邊壓暗，中央留光 —— 似油燈照住一張地圖 */
+body::after {
+  background:
+    radial-gradient(
+      120% 90% at 50% 42%,
+      transparent 38%,
+      rgba(0, 0, 0, 0.34) 78%,
+      rgba(0, 0, 0, 0.62) 100%
+    );
+}
+
+[data-theme="light"] body::before {
+  opacity: 0.07;
+}
+
+[data-theme="light"] body::after {
+  background:
+    radial-gradient(
+      120% 90% at 50% 42%,
+      transparent 42%,
+      rgba(74, 56, 32, 0.1) 82%,
+      rgba(74, 56, 32, 0.2) 100%
+    );
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   3. 字體：襯線標題（小說感），無襯線正文（細字易讀）
+   ────────────────────────────────────────────────────────────────────────── */
+.brand h1,
+.zd-name,
+.story-title,
+.sheet-title,
+.legend-title,
+.chronicle-head h2,
+.chr-period-title,
+.chr-entry-title,
+.modal-header h2,
+.onboarding-card h2,
+#search-overlay-title {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* 章號／數字：襯線 + 等寬數字，似書頁邊碼 */
+.ch-pill,
+.strip-current,
+.story-chapter-num,
+.zd-metric b,
+.zd-ch,
+.chr-ch {
+  font-family: var(--font-serif);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 正文：略鬆行距（書頁感），唔改字級 */
+.zd-text,
+.story-summary p,
+.chr-entry-summary,
+.chr-entry-body,
+.modal-body p,
+.search-hint {
+  line-height: var(--lh-relaxed);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   4. 頂欄
+   ────────────────────────────────────────────────────────────────────────── */
+#app-root #topbar {
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.55), transparent 92%),
+    var(--bg-base);
+  border-bottom: 1px solid var(--border-subtle);
+  box-shadow: 0 1px 0 rgba(255, 246, 230, 0.03);
+}
+
+#app-root .brand h1 {
+  font-size: var(--fs-title);
+  line-height: 1.15;
+  color: var(--text-primary);
+  text-shadow: 0 0 18px rgba(232, 96, 79, 0.16);
+}
+
+/* 標題前嘅「印」：硃砂菱形 */
+#app-root .brand h1::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 10px;
+  vertical-align: 0.08em;
+  background: var(--accent);
+  transform: rotate(45deg);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent),
+    0 0 12px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+#app-root .brand .tagline {
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+#app-root #topbar nav {
+  gap: var(--sp-1);
+}
+
+#app-root .nav-btn {
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.06em;
+  /* ⚠️ 一定要 nowrap：`mobile.css` 設 `min-width: 44px`，而「章節」喺
+     14px 之下要 ~28px 內容闊 → 扣埋 padding 就會斷成兩行（實測 390px
+     見到「章」「節」上下排）。nowrap 令按鈕按內容撐闊，超出就由
+     `#topbar nav` 橫向捲（mobile.css 已支援）。 */
+  white-space: nowrap;
+  transition:
+    color var(--dur-fast) var(--ease-standard),
+    background var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
+}
+
+#app-root .nav-btn:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+  color: var(--text-primary);
+}
+
+#app-root .nav-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  box-shadow: inset 0 0 0 1px var(--focus-ring);
+}
+
+/* 已開啟狀態（模式／面板）：硃砂印 */
+#app-root .nav-btn[aria-pressed="true"],
+#app-root .nav-btn[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 52%, transparent);
+  color: var(--text-primary);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   5. 章節條 —— 由「試算表分頁」改成「卷軸刻度」
+   ⚠️ 唔改 min-width／height（命中目標 ≥24px 由 mobile.css 管），
+      只改顏色、字體、底紋。
+   ────────────────────────────────────────────────────────────────────────── */
+#app-root .chapter-strip {
+  background:
+    linear-gradient(180deg, var(--bg-surface), var(--bg-base));
+  border-bottom: 1px solid var(--border-subtle);
+  position: relative;
+}
+
+/* 底部刻度尺：每 8px 一短線，每 40px 一長線 —— 似卷軸邊嘅量度 */
+#app-root .chapter-strip::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      var(--border-strong) 0 1px,
+      transparent 1px 40px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      var(--border-subtle) 0 1px,
+      transparent 1px 8px
+    );
+  background-size:
+    100% 6px,
+    100% 3px;
+  background-position:
+    left bottom,
+    left bottom;
+  background-repeat: repeat-x, repeat-x;
+  opacity: 0.55;
+}
+
+#app-root .strip-track {
+  gap: 1px;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+#app-root .ch-pill {
+  min-width: 32px;
+  height: 28px;
+  padding: 0 5px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--fs-2xs);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  transition:
+    color var(--dur-fast) var(--ease-standard),
+    background var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
+}
+
+#app-root .ch-pill:hover {
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  color: var(--text-primary);
+  border-bottom-color: var(--border-strong);
+}
+
+/* 當前章：硃砂底 + 骨白字（似蓋咗一個印） */
+#app-root .ch-pill.is-current,
+#app-root .ch-pill.active {
+  background: var(--accent);
+  border-bottom-color: color-mix(in srgb, var(--accent) 100%, transparent);
+  color: var(--text-inverse);
+  font-weight: 700;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 0 16px color-mix(in srgb, var(--accent) 30%, transparent);
+  transform: none;
+}
+
+#app-root .strip-info {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: var(--sp-1);
+}
+
+#app-root .strip-current {
+  color: var(--accent);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.04em;
+}
+
+#app-root .strip-summary {
+  color: var(--text-muted);
+  font-family: var(--font-serif);
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   6. 圖例 —— 由「一堵點點」改成「圖鑑卡」
+   ────────────────────────────────────────────────────────────────────────── */
+#map-pane #map-legend {
+  background:
+    linear-gradient(180deg, rgba(255, 246, 230, 0.03), transparent 40%),
+    var(--glass-solid);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  box-shadow:
+    0 1px 0 rgba(255, 246, 230, 0.04) inset,
+    var(--shadow-medium);
+}
+
+#map-pane .legend-title-row {
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: var(--sp-1);
+  align-items: center;
+}
+
+#map-pane .legend-title {
+  color: var(--text-primary);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.16em;
+}
+
+#map-pane .legend-lang-btn {
+  min-height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.06em;
+}
+
+#map-pane .legend-lang-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+
+#map-pane .legend-item {
+  padding: 5px 0;
+  border-top: 1px solid color-mix(in srgb, var(--border-subtle) 60%, transparent);
+  color: var(--text-secondary);
+  font-size: var(--fs-2xs);
+  line-height: 1.35;
+}
+
+#map-pane .legend-item:first-of-type {
+  border-top: 0;
+}
+
+/* 色點 → 菱形「印」 */
+#map-pane .legend-item .dot {
+  border-radius: 1px;
+  transform: rotate(45deg);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+#map-pane .legend-item .area,
+#map-pane .legend-item .line {
+  border-radius: 1px;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   7. 圖層／地圖控制
+   ────────────────────────────────────────────────────────────────────────── */
+#map-pane .layer-controls {
+  gap: 4px;
+}
+
+#map-pane .layer-toggle {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--glass);
+  color: var(--text-secondary);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.06em;
+  transition:
+    color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    background var(--dur-fast) var(--ease-standard);
+}
+
+#map-pane .layer-toggle:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+#map-pane .layer-toggle[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 20%, var(--glass));
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--text-primary);
+}
+
+#map-pane .map-ctrl {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--glass);
+  color: var(--text-secondary);
+  font-family: var(--font-serif);
+  font-size: var(--fs-sm);
+  transition:
+    color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    background var(--dur-fast) var(--ease-standard);
+}
+
+#map-pane .map-ctrl:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--accent) 14%, var(--glass));
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   8. 面板外殼（故事／檔案／編年史）
+   ────────────────────────────────────────────────────────────────────────── */
+#app-root .pane-story {
+  background:
+    linear-gradient(180deg, rgba(255, 246, 230, 0.028), transparent 30%),
+    var(--bg-surface);
+  border-left: 1px solid var(--border-subtle);
+  box-shadow: -18px 0 48px rgba(0, 0, 0, 0.45);
+}
+
+#app-root .sheet-handle {
+  background: var(--border-strong);
+  border-radius: var(--radius-pill);
+  opacity: 0.7;
+}
+
+#app-root .sheet-title {
+  color: var(--text-primary);
+  font-size: var(--fs-lg);
+  letter-spacing: 0.06em;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: var(--sp-2);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   9. Zone Dossier —— 一份「疫區檔案」
+   ────────────────────────────────────────────────────────────────────────── */
+#app-root .zd {
+  position: relative;
+  background:
+    radial-gradient(
+      120% 70% at 100% 0%,
+      color-mix(in srgb, var(--accent) 7%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(180deg, rgba(255, 246, 230, 0.03), transparent 22%),
+    var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-medium);
+  padding: var(--sp-4);
+}
+
+/* 檔案水印：右上一個淡淡嘅「疫」印 */
+#app-root .zd::after {
+  content: "疫";
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  font-family: var(--font-serif);
+  font-size: 64px;
+  line-height: 1;
+  color: var(--accent);
+  opacity: 0.05;
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+
+#app-root .zd-head {
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: var(--sp-3);
+}
+
+#app-root .zd-kind {
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+#app-root .zd-glyph {
+  color: var(--accent);
+}
+
+#app-root .zd-kind-label {
+  color: var(--text-secondary);
+}
+
+#app-root .zd-name {
+  font-size: var(--fs-display);
+  line-height: 1.15;
+  color: var(--text-primary);
+  margin: var(--sp-1) 0 var(--sp-1);
+  text-shadow: 0 0 24px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+#app-root .zd-alias {
+  color: var(--text-muted);
+  font-family: var(--font-serif);
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+}
+
+/* 指標：唔再係「KPI 卡」，改成檔案欄位（髮絲線分隔） */
+#app-root .zd-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin-top: var(--sp-3);
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+#app-root .zd-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--sp-2) var(--sp-2);
+  border-left: 1px solid color-mix(in srgb, var(--border-subtle) 70%, transparent);
+}
+
+#app-root .zd-metric:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+
+#app-root .zd-metric b {
+  color: var(--text-primary);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+#app-root .zd-metric i {
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+  font-style: normal;
+  letter-spacing: 0.08em;
+}
+
+#app-root .zd-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin-top: var(--sp-2);
+}
+
+#app-root .zd-badges > * {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 2px 7px;
+  color: var(--text-secondary);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.04em;
+  background: transparent;
+}
+
+#app-root .zd-section {
+  margin-top: var(--sp-4);
+}
+
+#app-root .zd-section-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-secondary);
+  font-family: var(--font-serif);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  margin: 0 0 var(--sp-2);
+}
+
+/* 段首硃砂短棒（用該段 zone 色） */
+#app-root .zd-section-title::before {
+  content: "";
+  width: 3px;
+  height: 13px;
+  background: var(--zd-accent, var(--accent));
+  border-radius: 1px;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--zd-accent, var(--accent)) 55%, transparent);
+}
+
+#app-root .zd-section-title .zd-icon {
+  color: var(--zd-accent, var(--accent));
+  font-size: var(--fs-2xs);
+}
+
+#app-root .zd-text {
+  color: var(--text-secondary);
+  font-family: var(--font-serif);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-relaxed);
+  text-indent: 1.6em;
+  margin: 0;
+}
+
+#app-root .zd-audit {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+#app-root .zd-audit li {
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+  line-height: 1.7;
+  padding-left: 10px;
+  position: relative;
+}
+
+#app-root .zd-audit li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 4px;
+  height: 1px;
+  background: var(--border-strong);
+}
+
+#app-root .zd-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+#app-root .zd-chip {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  color: var(--text-secondary);
+  font-size: var(--fs-2xs);
+  padding: 2px 8px;
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+
+#app-root .zd-chip:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+#app-root .zd-chapters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+#app-root .zd-ch {
+  min-width: 26px;
+  height: 24px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--fs-2xs);
+}
+
+#app-root .zd-ch:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+#app-root .zd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin-top: var(--sp-3);
+}
+
+#app-root .zd-action {
+  min-height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.06em;
+}
+
+#app-root .zd-action:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+#app-root .zd-hint,
+#app-root .zd-meta-details {
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+  line-height: 1.6;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   10. 故事面板（章節摘要／事件／角色／路線）
+   ────────────────────────────────────────────────────────────────────────── */
+#app-root .story-header {
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: var(--sp-2);
+}
+
+#app-root .story-title {
+  color: var(--text-primary);
+  font-size: var(--fs-lg);
+  line-height: 1.3;
+}
+
+#app-root .story-chapter-num {
+  color: var(--accent);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.1em;
+}
+
+#app-root .story-summary p {
+  color: var(--text-secondary);
+  font-family: var(--font-serif);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-relaxed);
+  text-indent: 1.6em;
+}
+
+#app-root .story-events,
+#app-root .story-characters,
+#app-root .story-routes {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: var(--sp-2);
+}
+
+#app-root .event-item,
+#app-root .route-item {
+  border-left: 1px solid var(--border-subtle);
+  padding-left: var(--sp-2);
+  color: var(--text-secondary);
+}
+
+#app-root .event-item:hover,
+#app-root .route-item:hover {
+  border-left-color: var(--accent);
+}
+
+#app-root .event-title,
+#app-root .route-name {
+  color: var(--text-primary);
+  font-family: var(--font-serif);
+  font-size: var(--fs-xs);
+}
+
+#app-root .event-meta,
+#app-root .route-span {
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+}
+
+#app-root .char-chip {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  color: var(--text-secondary);
+  font-size: var(--fs-2xs);
+  padding: 2px 8px;
+}
+
+#app-root .char-chip:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+#app-root .story-footer {
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   11. 編年史 —— 卷軸
+   ────────────────────────────────────────────────────────────────────────── */
+#app-root .chronicle {
+  background: transparent;
+}
+
+#app-root .chronicle-head h2 {
+  font-size: var(--fs-xl);
+  color: var(--text-primary);
+  letter-spacing: 0.06em;
+}
+
+#app-root .chronicle-sub {
+  color: var(--text-muted);
+  font-family: var(--font-serif);
+  font-size: var(--fs-xs);
+}
+
+#app-root .chr-rail {
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  gap: 2px;
+}
+
+#app-root .chr-rail-item {
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-serif);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.06em;
+}
+
+#app-root .chr-rail-item:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+#app-root .chr-rail-item[aria-selected="true"],
+#app-root .chr-rail-item.is-active {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  color: var(--text-primary);
+}
+
+#app-root .chr-rail-count {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+#app-root .chr-period {
+  border-left: 1px solid var(--border-subtle);
+  padding-left: var(--sp-3);
+  position: relative;
+}
+
+/* 卷軸節點 */
+#app-root .chr-period::before {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: 4px;
+  width: 5px;
+  height: 5px;
+  background: var(--accent);
+  transform: rotate(45deg);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+#app-root .chr-period-title {
+  color: var(--text-primary);
+  font-size: var(--fs-sm);
+  letter-spacing: 0.1em;
+}
+
+#app-root .chr-period-line {
+  background: var(--border-subtle);
+}
+
+#app-root .chr-entry {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-primary) 2.5%, transparent);
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    background var(--dur-fast) var(--ease-standard);
+}
+
+#app-root .chr-entry:hover {
+  border-color: var(--border-strong);
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+}
+
+#app-root .chr-entry-title {
+  color: var(--text-primary);
+  font-size: var(--fs-xs);
+}
+
+#app-root .chr-entry-summary,
+#app-root .chr-entry-body {
+  color: var(--text-secondary);
+  font-family: var(--font-serif);
+  font-size: var(--fs-2xs);
+}
+
+#app-root .chr-entry-meta,
+#app-root .chr-conf,
+#app-root .chr-review {
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+}
+
+#app-root .chr-ch {
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: var(--radius-sm);
+  padding: 0 6px;
+  font-size: var(--fs-2xs);
+}
+
+#app-root .chr-search input,
+#app-root .chr-btn {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--fs-2xs);
+}
+
+#app-root .chr-btn:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   12. 搜尋
+   ────────────────────────────────────────────────────────────────────────── */
+#search-overlay {
+  /* 由「貼住頂欄」下移到視覺重心（12vh），似一個 command palette */
+  padding-top: max(12vh, calc(var(--sp-8) + var(--safe-top)));
+  /* 用實色墨罩代替 backdrop-filter（見 §2 顆粒註解：避免全頁合成） */
+  background:
+    radial-gradient(90% 60% at 50% 0%, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.9));
+}
+
+#search-overlay .search-panel {
+  background:
+    linear-gradient(180deg, rgba(255, 246, 230, 0.035), transparent 18%),
+    var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-high);
+}
+
+#search-overlay .search-head {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+#search-overlay .search-input {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  color: var(--text-primary);
+  font-family: var(--font-serif);
+  font-size: var(--fs-md);
+}
+
+#search-overlay .search-input:focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+#search-overlay .search-close {
+  color: var(--text-muted);
+  border-radius: var(--radius-sm);
+}
+
+#search-overlay .search-close:hover {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+#search-overlay .search-result-item {
+  border-left: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  padding-left: var(--sp-2);
+}
+
+#search-overlay .search-result-item:hover,
+#search-overlay .search-result-item[aria-selected="true"] {
+  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+#search-overlay .result-name {
+  color: var(--text-primary);
+  font-family: var(--font-serif);
+}
+
+#search-overlay .result-type,
+#search-overlay .search-group-head {
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.1em;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   13. 模態（關於／幫助）
+   ────────────────────────────────────────────────────────────────────────── */
+#app-root .modal-content {
+  background:
+    linear-gradient(180deg, rgba(255, 246, 230, 0.035), transparent 16%),
+    var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-high);
+}
+
+#app-root .modal-header {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+#app-root .modal-header h2 {
+  color: var(--text-primary);
+  font-size: var(--fs-lg);
+  letter-spacing: 0.06em;
+}
+
+#app-root .modal-body {
+  color: var(--text-secondary);
+  font-family: var(--font-serif);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-relaxed);
+}
+
+#app-root .modal-body kbd {
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--fs-2xs);
+  padding: 1px 5px;
+}
+
+#app-root .close-btn,
+#app-root .back-btn {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--fs-2xs);
+}
+
+#app-root .close-btn:hover,
+#app-root .back-btn:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   13b. 載入失敗（`.bg-error-panel`）—— 同一個「檔案」語言
+   ⚠️ 呢啲 class 只喺失敗路徑出現（視覺基線 `12-desktop-load-failure` 有覆蓋），
+      所以一定要喺本檔一齊處理，否則失敗畫面會係唯一冇重做嘅一塊。
+   ────────────────────────────────────────────────────────────────────────── */
+#app-root .bg-error-panel {
+  background:
+    linear-gradient(180deg, rgba(255, 246, 230, 0.035), transparent 18%),
+    var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-left: 2px solid var(--danger);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-high);
+  color: var(--text-secondary);
+  font-family: var(--font-serif);
+}
+
+#app-root .bg-error-panel h2,
+#app-root .bg-error-panel h3 {
+  color: var(--text-primary);
+  font-family: var(--font-serif);
+  letter-spacing: 0.06em;
+}
+
+#app-root .bg-error-detail,
+#app-root .bg-error-hint {
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+  line-height: 1.7;
+}
+
+#app-root .bg-retry-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--text-primary);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.08em;
+}
+
+#app-root .bg-retry-btn:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   14. 入站引導 —— 由「置中大卡」改成「頂部窄橫幅」
+   ⚠️ 為何要改：原本 `left/right + margin:auto + max-width:420px` 令卡片
+      橫向置中、佔據地圖中央上方一大塊（1440×900 實測遮住 ~420×170px）。
+      改成單行橫幅（標題 + 4 個入口 + 關閉），高度 ≤ 60px，唔再擋地圖。
+   ⚠️ 只改外觀／位置；`.onboarding-action` 仍然係 4 個真按鈕（測試依賴）。
+   ────────────────────────────────────────────────────────────────────────── */
+#map-pane .onboarding-card {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: var(--sp-2) var(--sp-3);
+  max-width: min(760px, calc(100% - 2 * var(--sp-3)));
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-left: 2px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(180deg, rgba(255, 246, 230, 0.04), transparent 60%),
+    var(--glass-solid);
+  box-shadow: var(--shadow-medium);
+}
+
+#map-pane .onboarding-card h2 {
+  flex: 0 0 auto;
+  margin: 0;
+  font-size: var(--fs-sm);
+  letter-spacing: 0.06em;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+/* 說明文字容許收縮（過長就省略號）—— 保證橫幅只有一行 */
+#map-pane .onboarding-card p {
+  flex: 1 1 auto;
+  min-width: 100px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#map-pane .onboarding-actions {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 5px;
+}
+
+#map-pane .onboarding-action {
+  min-height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.04em;
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard),
+    background var(--dur-fast) var(--ease-standard);
+}
+
+#map-pane .onboarding-action:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+#map-pane .onboarding-dismiss {
+  /* `mobile.css` 為 touch target 設咗 44px 高；呢度只係取消「佔滿一行」
+     （`width: auto`），高度保留 44px → 橫幅仍然只有一行、hit area 唔縮。 */
+  flex: 0 0 auto;
+  width: auto;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+#map-pane .onboarding-dismiss:hover {
+  color: var(--text-primary);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   15. 特效（全部只郁 opacity / transform，唔觸發 layout）
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* 面板入場：墨跡擴散 */
+@keyframes ink-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+#app-root .zd,
+#app-root .story-enter,
+#app-root .chronicle {
+  animation: ink-in var(--dur-slow) var(--ease-standard) both;
+}
+
+/* 按鈕按下：內圈墨暈 */
+#app-root .nav-btn:active,
+#app-root .zd-action:active,
+#app-root .layer-toggle:active,
+#app-root .map-ctrl:active,
+#app-root .ch-pill:active {
+  transform: translateY(1px);
+  filter: brightness(0.94);
+}
+
+/* 狀態徽章：緩慢呼吸嘅硃砂內圈（只郁 opacity，唔郁 box-shadow） */
+@keyframes danger-breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+#app-root .zd-badges > * {
+  position: relative;
+}
+
+#app-root .zd-badges > *::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  border-radius: inherit;
+  opacity: 0.45;
+  animation: danger-breathe 4.6s var(--ease-standard) infinite;
+  pointer-events: none;
+}
+
+/* 區域 hover：墨暈（只喺 hover 時加 drop-shadow，避免長期 paint） */
+#svg-map .zone:hover .zone-area,
+#svg-map .zone:focus-visible .zone-area {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--zone-nest) 55%, transparent));
+}
+
+/* 圖例項目 hover：髮絲線由左長出 */
+#map-pane .legend-item {
+  position: relative;
+}
+
+#map-pane .legend-item::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 1px;
+  width: 0;
+  background: color-mix(in srgb, var(--accent) 70%, transparent);
+  transition: width var(--dur-normal) var(--ease-standard);
+}
+
+#map-pane .legend-item:hover::after {
+  width: 100%;
+}
+
+/* 選中章節：印記光暈（一次性） */
+@keyframes seal-pulse {
+  from {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent),
+      0 0 0 0 color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+  to {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent),
+      0 0 0 10px transparent;
+  }
+}
+
+#app-root .ch-pill.is-current,
+#app-root .ch-pill.active {
+  animation: seal-pulse var(--dur-slow) var(--ease-emphasis);
+}
+
+/* 跳過連結：仍然要夠明顯（a11y 契約） */
+#app-root .skip-link {
+  background: var(--accent);
+  color: var(--text-inverse);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   15b. 窄屏（≤1023px，同 mobile.css 同一個斷點）
+   ⚠️ 只調「密度」同「排版」，唔郁任何尺寸 token（hit target 由 mobile.css 管）。
+   ────────────────────────────────────────────────────────────────────────── */
+@media (max-width: 1023px) {
+  /*
+   * ⚠️ 觸控目標一定要還原 44×44（規則 C3 / spec §7.2 第 9 項）。
+   * 本檔喺上面為咗「桌面緊湊」把 `.nav-btn` 等降到 28px —— 窄屏一定要拉返，
+   * 否則 `mobile-layout.e2e.test.ts` 會列出 22 個違規（實測）。
+   */
+  #app-root .nav-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 6px;
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+
+  #app-root .ch-pill {
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--fs-sm);
+  }
+
+  #map-pane .legend-lang-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  #map-pane .onboarding-action {
+    min-height: 44px;
+    text-align: center;
+  }
+
+  /* 檔案／故事面板內嘅按鈕（bottom sheet 可捲，唔怕高） */
+  #app-root .zd-ch,
+  #app-root .zd-action,
+  #app-root .char-chip,
+  #app-root .chr-btn,
+  #app-root .event-item,
+  #app-root .route-item {
+    min-height: 44px;
+  }
+
+  /* 入站引導：由單行改成「標題 + 2×2 入口」，並且**收埋說明文字**
+     （說明喺窄屏只會令卡片變高、遮住地圖；標題已講清楚係咩）。 */
+  #map-pane .onboarding-card {
+    flex-wrap: wrap;
+    gap: var(--sp-1) var(--sp-2);
+    padding: 8px 10px;
+  }
+
+  #map-pane .onboarding-card p {
+    display: none;
+  }
+
+  #map-pane .onboarding-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    width: 100%;
+  }
+
+  #map-pane .onboarding-dismiss {
+    margin-left: auto;
+  }
+
+  /* 圖鑑：兩欄，令高度減半（窄屏最缺垂直空間） */
+  #map-pane #map-legend {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 12px;
+    align-content: start;
+  }
+
+  #map-pane .legend-title-row {
+    grid-column: 1 / -1;
+  }
+
+  #map-pane .legend-item {
+    padding: 3px 0;
+    border-top: 1px solid color-mix(in srgb, var(--border-subtle) 55%, transparent);
+  }
+
+  #map-pane .legend-item:nth-of-type(2) {
+    border-top: 0;
+  }
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   16. 無障礙守衛
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* 尊重「減少動態」—— 全部動畫／過場關閉（含上面嘅入場同呼吸） */
+@media (prefers-reduced-motion: reduce) {
+  #app-root .zd,
+  #app-root .story-enter,
+  #app-root .chronicle,
+  #app-root .ch-pill.is-current,
+  #app-root .ch-pill.active,
+  #app-root .zd-badges > *::after {
+    animation: none;
+  }
+
+  #app-root .nav-btn:active,
+  #app-root .zd-action:active,
+  #app-root .layer-toggle:active,
+  #app-root .map-ctrl:active,
+  #app-root .ch-pill:active {
+    transform: none;
+  }
+
+  #map-pane .legend-item::after {
+    transition: none;
+  }
+}
+
+/* 強制色彩模式：靠系統色，唔靠裝飾 */
+@media (forced-colors: active) {
+  body::before,
+  body::after,
+  #app-root .zd::after {
+    display: none;
+  }
+}
+
+/* 高對比：關掉裝飾陰影，保留線 */
+@media (prefers-contrast: more) {
+  #app-root .zd,
+  #map-pane #map-legend,
+  #search-overlay .search-panel,
+  #app-root .modal-content {
+    box-shadow: none;
+  }
+
+  body::before {
+    opacity: 0.02;
+  }
+}

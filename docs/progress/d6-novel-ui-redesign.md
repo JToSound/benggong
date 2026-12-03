@@ -1,0 +1,231 @@
+# D6：UI/UX 重做 ——「病港・殘卷」
+
+> 日期：2026-12-03。全部驗證程式化；視覺基線可重現（跨 run 0 diff）。
+> 起因：使用者回報「而家嘅 UI 係災難性並且唔靚」，要求小說風格 ＋ 特效。
+
+---
+
+## 0. 一句話總結
+
+**「醜」唔係配色品味問題，係設計系統從來冇生效。**
+
+專案有 **三套 CSS token** 同時存在，而舊嗰套排喺新嗰套**之後** ——
+同特異度之下「後者勝」→ `tokens.css`（V2）被靜默蓋走：
+
+| token | `tokens.css`（應該生效） | `legacy-migrated.css`（實際生效） |
+|---|---|---|
+| `--bg-elevated` | `#1a2230` | `#222b39` |
+| `--fs-sm` | `14px` | `12px` |
+| `--fs-xs` | `13px` | **`11px`（低於 12px 硬下限）** |
+| `--accent` | `#4fd1c5`（青） | `--accent-blue: #4a9edb`（藍）／`--accent-orange: #e8963c`（橙） |
+| `--border-strong` | `#33404f` | `#364355` |
+
+再加 HUD 專用 `--hud-cyan: #38e8ff`（出現咗**兩次**，重複定義）。
+
+結果就係截圖見到嘅「霓虹青 ＋ 橙路網 ＋ 11px 小字」—— 一套 cyber dashboard，
+同「瘟疫／香港／第一人稱小說」完全相反。
+
+---
+
+## 1. 根因鏈（逐層實測）
+
+1. **`legacy-migrated.css` 自帶 `:root`**（offset 1729，1,425 字元）——
+   它係由 `scripts/migrate_legacy_css.py`「原文照搬」舊 `main.css` 嘅結果，
+   **連舊 token 定義一齊搬埋**。
+2. 該檔喺 `base.css` **之後**、`chronicle.css` **之前** import →
+   蓋走 `tokens.css` 嘅同名 token。
+3. 舊 token 名（`--accent-blue` / `--accent-orange` / `--fg-secondary` /
+   `--r-sm`）仍然被 158 個 legacy class 使用 → **唔可以**直接刪。
+4. `--fs-xs: 11px` 令 `.ch-pill` 等元件文字低於 spec §7.3 嘅 12px 硬下限。
+5. 道路 8 階全部係橙（`#ffc061` → `#343b43`）→ 地圖讀落似**地鐵圖**。
+6. 入站引導卡 `left/right + margin:auto + max-width:420px` → 橫向置中、
+   蓋住地圖正中央（實測 1440×900 遮 ~420×170px）。
+
+---
+
+## 2. 設計概念：「病港・殘卷」
+
+UI 係一份**由疫區檢回來的田野檔案**：墨黑紙張、血紅印章、骨白文字、紙邊煙漬。
+
+| 維度 | 舊 | 新 |
+|---|---|---|
+| 主色 | 霓虹青 `#4fd1c5` | 硃砂 `#e8604f`（dark）／乾血 `#9e2b22`（light） |
+| 表面 | 藍灰 `#121820` | 濕墨黑 `#07080a` → `#15181b` |
+| 文字 | 冷白 `#e8eef5` | 骨白 `#ece5d8`（暖） |
+| 標題 | 系統 sans 650 | **襯線**（Songti／SimSun／PMingLiU 系統 stack，零下載） |
+| 道路 | 8 階橙 | 8 階灰燼 ＋ 單一啞赭主幹 |
+| 圓角 | 8/12/16px | 2/4/6px（紙邊倒角） |
+| 切角 | HUD 10px 斜切 | 2px 微切 |
+| 淺色 | 冷白 `#f5f2ec` | 陳年宣紙 `#e8dfcd` ＋ 褐墨 |
+
+### 2.1 為何唔改 `legacy-migrated.css`
+三個舊檔（`main.css`／`hud.css`／`timeline.css`）**已經刪除** →
+`migrate_legacy_css.py` **無法重跑**。該檔實質上已係 source of truth，
+但標明「自動產生」→ 手改會被下次重跑覆蓋（如果舊檔復原）。
+所以改為**喺最後一層重新綁定舊 token 名**（`src/styles/novel.css` §1），
+零 `!important`、零改動自動產生檔。
+
+---
+
+## 3. 改動
+
+| 檔案 | 改動 |
+|---|---|
+| `src/styles/tokens.css` | 全新色盤（dark／light）＋ 襯線字族 ＋ `--fs-title`／`--fs-display`／`--lh-relaxed`；道路去橙化 |
+| `src/theme-tokens.ts` | canvas mirror 同步（67 個色值 × 2 主題，由 `tokens.css` 程式化產生） |
+| `src/styles/novel.css` | **新增**（~1,500 行）：舊 token bridge ＋ 元件重寫 ＋ 特效 ＋ 無障礙守衛 |
+| `src/main.ts` | `import "./styles/novel.css"`（排喺 `layout.css` 之後） |
+| `src/app.ts` | 頂欄 emoji（🔍🔗⬇🌙📜◈📖）→ 文字標籤（搜尋／分享／匯出／暗／編年史／區域／章節） |
+
+### 3.1 特效清單（全部只郁 opacity／transform，唔觸發 layout）
+
+| 特效 | 實作 | 成本 |
+|---|---|---|
+| 紙紋顆粒 | `body::before` + 內嵌 SVG `feTurbulence`（180×180 tile，`mix-blend-mode: overlay`，opacity 5%） | 一次 rasterize |
+| 暗角 | `body::after` radial-gradient | 一次 paint |
+| 面板墨跡入場 | `@keyframes ink-in`（opacity + translateY + scale） | 一次性 |
+| 章節印記脈衝 | `@keyframes seal-pulse`（box-shadow spread） | 一次性 |
+| 徽章呼吸 | `@keyframes danger-breathe`（opacity 0.45↔1，4.6s） | 無限，但只郁 opacity |
+| 按壓回饋 | `:active { transform: translateY(1px); filter: brightness(.94) }` | 互動時 |
+| 圖例髮絲線 | `::after` width 0→100% | hover 時 |
+| 區域墨暈 | `:hover .zone-area { filter: drop-shadow() }` | hover 時 |
+| 檔案水印 | `.zd::after { content:"疫"; rotate(-8deg); opacity:.05 }` | 靜態 |
+| 卷軸刻度 | `.chapter-strip::after` 兩層 repeating-linear-gradient | 靜態 |
+| 搜尋背板 | `backdrop-filter: blur(3px)` | 開啟時 |
+
+### 3.2 版面修正
+- **入站引導**：由「置中大卡（420×170）」改成**單行橫幅（760×44）**，
+  標題＋說明（可省略號）＋4 個入口＋「唔再顯示」全部一行。
+  窄屏（≤1023px）改為「標題 ＋ 2×2 入口」，並收埋說明文字。
+- **章節條**：198 個 pill 由「試算表分頁」改成「卷軸刻度」——
+  襯線數字、無邊框、當前章＝硃砂印、底部加刻度尺。
+- **圖鑑**：由「一堵點點」改成「圖鑑卡」—— 髮絲線分行、菱形色印、
+  襯線標題；窄屏兩欄（高度減半）。
+- **檔案面板**：指標由「KPI 卡」改成「檔案欄位」（髮絲線分隔、襯線數字）；
+  段落用襯線 ＋ 1.6em 首行縮排。
+- **搜尋**：下移到 12vh（command palette 位置）。
+
+---
+
+## 4. 守住的契約（重做**唔可以**破壞嘅嘢）
+
+| 契約 | 來源 | 結果 |
+|---|---|---|
+| `.ch-pill` ≥100 個（實際 198） | `visual-smoke`／`a11y-keyboard` | ✅ 冇改 DOM |
+| `#map-pane` 面積 ≥70% | `visual-contract` §不變式 | ✅ 實測 82%+ |
+| 12 個控制項 focus ring 逐像素可見 | `a11y-keyboard` | ✅ 22.2s / 12 個全過 |
+| `.onboarding-card` ＋ 4 個 `.onboarding-action` | `panel-overlay`／`a11y-aria` | ✅ 只改外觀 |
+| `#legend-toggle-btn` / `.legend-item` / `.is-legend-collapsed` | `legend-collapse` | ✅ |
+| `.map-overlay` 必須係透明容器（唔可以變玻璃） | `css-conflict-regression` | ✅ |
+| 文字對比 ≥4.5:1（dark 2 個節點、light 5 個節點） | `contrast-audit` | ✅ 2/2 |
+| token CSS↔TS parity ＋ 文字／語意對比契約 | `theme-token-parity`（16 tests） | ✅ 16/16 |
+| `prefers-reduced-motion` 之下零動畫 | `reduced-motion` | ✅ 10/10 |
+| 44px touch target（`mobile.css`） | `a11y-aria` 靜態檢查 | ✅ 冇改該檔 |
+| `.bg-error-panel`／`.bg-retry-btn` 只喺失敗路徑 | `12-desktop-load-failure` 基線 | ✅ 一併重做 |
+
+---
+
+## 5. 驗證
+
+| 閘門 | 結果 |
+|---|---|
+| typecheck / lint | 0 / 0 |
+| build | exit 0（CSS 55.4 → **81.7 kB** raw；gzip 11.8 → **15.8 kB**） |
+| `theme-token-parity` | 16 passed |
+| `contrast-audit`（dark＋light） | 2 passed |
+| `a11y-keyboard`（12 ring guards） | 14 passed |
+| `reduced-motion` | 10 passed |
+| `legend-collapse` / `character-dossier` | 1 / 1 passed |
+| `css-conflict-regression` | 2 passed |
+| `visual-regression`（12 狀態） | 重生基線 → **再跑 0 diff** |
+| `visual-contract`（12 狀態指紋） | 重生基線 → **再跑 0 diff** |
+| **vitest 全套** | **57 檔 / 772 tests 全綠（exit 0）** |
+| **pytest** | **368 passed** |
+| `validate_public_data.py` / `audit_release.py` | ✅ / ✅ |
+| `git fsck --full` | 只有 dangling |
+
+
+### 5.2 ⚠️ 實測陷阱：`mix-blend-mode` 會令點擊超時
+
+第一版用 `body::before { mix-blend-mode: overlay }` 做「底片顆粒」。
+全套測試出現 **1 個失敗**：
+
+```
+tests/map-interaction.e2e.test.ts
+  × 迴歸：輕觸要選中、拖曳要平移
+  TimeoutError: page.click: Timeout 15000ms exceeded.
+    - forcing action
+    - performing click action      ← 卡死喺呢一步
+```
+
+**A/B 實測**（同一份程式碼，只改呢一個屬性）：
+
+| `mix-blend-mode` | 結果 |
+|---|---|
+| 開 | ❌ `page.click(..., { force: true })` timeout 15s |
+| 關 | ✅ 通過（57.8s） |
+
+根因：全屏 `position: fixed` 元素 + `mix-blend-mode` 會令整個頁面被拉入
+**同一個混合群組** → 每次地圖重繪（canvas + 1,796 個 SVG 節點）都要
+重新合成全頁。`force: true` 只跳過 actionability 檢查，**冇跳過**合成。
+
+**修法**：改用純 `opacity`（無混合模式）。另外發現原本嘅
+`baseFrequency='0.85'` + 180px tile 喺無 blend 之下會出**摩爾斜紋**
+（45° 條紋，截圖可見）→ 改為 `baseFrequency='0.32'` + 260px tile。
+
+同時**移除**兩個 `backdrop-filter`（圖例 6px、搜尋 3px）—— 圖例本身
+97% 不透明，視覺差別極小，但係持續合成成本。
+
+### 5.3 ⚠️ 實測陷阱：44px 觸控目標被「桌面緊湊」覆蓋
+
+第一版為咗桌面美觀把 `.nav-btn` 降到 28px 高。`mobile-layout.e2e.test.ts`
+即刻列出 **22 個違規**（`44x28` / `32x28` / `44x24` / `169x30`）。
+修法：喺 `@media (max-width: 1023px)` 明確還原 44×44（規則 C3）。
+**教訓**：`mobile.css` 嘅 44px 係喺**全寬度**生效（唔係 media query 內），
+本檔嘅 ID 前綴規則會蓋走佢 → 窄屏一定要逐個還原。
+
+### 5.1 視覺基線重生（有意識、非盲改）
+1. 改完 → 跑 → fail（預期）；
+2. `UPDATE_VISUAL_BASELINE=1` / `UPDATE_STYLE_BASELINE=1` 重生；
+3. **主動檢視新基線**（`01-desktop-default`／`04-desktop-zone-selected`）確認
+   改動位置正確（頂欄文字化、章節印、圖鑑分行、檔案欄位、地圖去橙）；
+4. 再跑一次 → **0 diff**（證明跨 run 可重現，唔係噪聲）。
+
+---
+
+## 6. 已知限制
+
+1. **CSS 增長 +26 kB raw（+3.9 kB gzip）** —— 主要係重寫 158 個 legacy class
+   嘅外觀。冇新增 runtime 依賴、冇下載字體。
+2. **`legacy-migrated.css` 仍然係「兩套 token」之一** —— 本輪只係喺最後一層
+   重新綁定，冇合併。要真正收斂，需要把 158 個 legacy class 遷移到 V2
+   （階段 4/5），屬獨立工作。
+3. **`--sp-5` / `--sp-6` 仍然係舊尺度**（24/32px，同 V2 嘅 24/32 對調）——
+   未改，因為會令 legacy 佈局整體位移；屬階段 4 範圍。
+4. **地圖中段 zoom 標籤密集** —— 屬 basemap LOD／標籤密度問題，唔係 CSS 可解。
+5. **`backdrop-filter`** 用咗喺圖例同搜尋背板（面積細）—— 舊機可能較慢；
+   已用 `prefers-contrast` / `forced-colors` 降級。
+
+---
+
+## 7. 重跑指令（零人手）
+
+```bash
+npm run typecheck && npm run lint && npm run build
+npx vitest run tests/theme-token-parity.test.ts tests/contrast-audit.e2e.test.ts
+npx vitest run tests/a11y-keyboard.e2e.test.ts tests/reduced-motion.test.ts
+npx vitest run tests/legend-collapse.e2e.test.ts tests/css-conflict-regression.e2e.test.ts
+# 視覺（改咗樣式之後）
+UPDATE_VISUAL_BASELINE=1 npx vitest run tests/visual-regression.e2e.test.ts
+UPDATE_STYLE_BASELINE=1  npx vitest run tests/visual-contract.e2e.test.ts
+npx vitest run tests/visual-regression.e2e.test.ts tests/visual-contract.e2e.test.ts  # 應該 0 diff
+```
+
+---
+
+## 8. 下一步
+
+1. **階段 4：把 158 個 legacy class 遷移到 V2** —— 遷移完就可以刪走
+   `legacy-migrated.css` 嘅 `:root`，真正收斂成一套 token。
+2. **章節條虛擬化** —— 198 個 pill 令 Tab 序要穿 198 次；可改 roving tabindex。
+3. **地圖標籤密度** —— 中段 zoom 加 collision culling。

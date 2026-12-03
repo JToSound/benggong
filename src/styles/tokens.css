@@ -1,6 +1,14 @@
 /* ══════════════════════════════════════════════════════════════════════════
-   World Atlas V2 — Design Tokens（唯一 token 定義處）
+   《病港》World Atlas — Design Tokens（唯一 token 定義處）
    ══════════════════════════════════════════════════════════════════════════
+
+   主題概念：「病港・殘卷」
+   ─────────────────────
+   UI 係一份**由疫區檢回來的田野檔案** —— 墨黑紙張、血紅印章、骨白文字、
+   紙邊的煙漬。兩個模式：
+     · dark（夜霧）：濕墨黑 + 冷綠霧 + 硃砂印
+     · light（殘卷）：陳年宣紙 + 褐墨 + 乾血印
+
    規則（依 docs/specs/world-atlas-v2-visual-motion-system.md §2）：
      T1. 本檔係全專案**唯一** token 定義處。其他地方出現 raw hex
          唔可以用於 UI 顏色 —— 元件一律 var(--token)。
@@ -9,118 +17,120 @@
      T3. SVG 顏色用 CSS class，唔可以 setAttribute("fill", "#…")。
      T4. CI gate（stylelint color-no-hex）由主代理決定，本檔係唯一例外。
 
-   主題策略：dark 係 :root 預設（dark-first，唔跟系統偏好）；
-     light 由 [data-theme="light"] 覆蓋（用戶 opt-in + 持久化）。
+   ⚠️ 本檔**唔可以**有任何外部資源引用（見「tokens.css 結構契約」測試）。
+      所以紙紋、顆粒、暗角一律放 base.css（見 `atmosphere` 段）。
    ══════════════════════════════════════════════════════════════════════════ */
 
 :root {
   color-scheme: dark;
 
-  /* ── 表面（5 層） ─────────────────────────────────────────────── */
-  --bg-base: #0b0f14;
-  --bg-surface: #121820;
-  --bg-elevated: #1a2230;
-  --bg-overlay: rgba(6, 10, 14, 0.72);
+  /* ── 表面（5 層；愈上層愈接近「被燈照到的紙」） ───────────────── */
+  --bg-base: #07080a;
+  --bg-surface: #0d0f11;
+  --bg-elevated: #15181b;
+  --bg-overlay: rgba(4, 5, 6, 0.78);
 
-  /* ── 線 ──────────────────────────────────────────────────────── */
-  --border-subtle: #232c3a;
-  --border-strong: #33404f;
+  /* ── 線（頭髮絲；唔用純黑，用帶褐的灰，似紙邊） ───────────────── */
+  --border-subtle: #24211d;
+  --border-strong: #3a352e;
 
-  /* ── 文字（4 級；全部須 ≥4.5:1，見 base.css 契約） ────────────── */
-  --text-primary: #e8eef5;
-  --text-secondary: #9fb0c2;
-  --text-muted: #7d8fa3;
-  --text-inverse: #0b0f14;
+  /* ── 文字（4 級；全部須 ≥4.5:1，見 theme-token-parity 契約） ───── */
+  --text-primary: #ece5d8;
+  --text-secondary: #a9a294;
+  --text-muted: #8b8478;
+  --text-inverse: #07080a;
 
-  /* ── 語意色 ───────────────────────────────────────────────────── */
-  --accent: #4fd1c5;
-  --accent-strong: #38e8ff;
-  --danger: #e5484d;
-  --danger-soft: #7f2c30;
-  --safe: #3fb950;
-  --warn: #d9a341;
-  --unknown: #7c8794;
-  --focus-ring: #7dd3fc;
+  /* ── 語意色（硃砂 / 苔綠 / 赭石 / 瘀紫 / 灰燼） ───────────────── */
+  --accent: #e8604f;
+  --accent-strong: #f07a63;
+  --danger: #c0392b;
+  --danger-soft: #4a1c19;
+  --safe: #6f9a5f;
+  --warn: #b08a3e;
+  --unknown: #7d7871;
+  --focus-ring: #e8c07a;
 
   /* ── Zone 語意色（5 類，spec §2.1 + §4） ──────────────────────── */
-  --zone-survivor: #3fb950;
-  --zone-nest: #e5484d;
-  --zone-quarantine: #d9a341;
-  --zone-contested: #a86bd6;
-  --zone-unknown: #7c8794;
+  --zone-survivor: #6f9a5f;
+  --zone-nest: #b23a34;
+  --zone-quarantine: #b08a3e;
+  --zone-contested: #7a5c8f;
+  --zone-unknown: #7d7871;
 
   /* Zone pattern 半透明 fill（spec §4 表；pattern 由 B5/B6 用） */
-  --zone-survivor-fill: rgba(63, 185, 80, 0.12);
-  --zone-nest-fill: rgba(229, 72, 77, 0.16);
-  --zone-quarantine-fill: rgba(217, 163, 65, 0.12);
-  --zone-contested-fill: rgba(168, 107, 214, 0.12);
-  --zone-unknown-fill: rgba(124, 135, 148, 0.08);
+  --zone-survivor-fill: rgba(111, 154, 95, 0.13);
+  --zone-nest-fill: rgba(178, 58, 52, 0.17);
+  --zone-quarantine-fill: rgba(176, 138, 62, 0.13);
+  --zone-contested-fill: rgba(122, 92, 143, 0.13);
+  --zone-unknown-fill: rgba(125, 120, 113, 0.09);
 
   /* ── Basemap palette（canvas 專用；mirror 於 src/theme-tokens.ts，規則 T2） ──
         canvas 2D 讀唔到 CSS 變數，所以呢批值一定要同 TS mirror 完全一致
-        （tests/theme-token-parity.test.ts 把關）。 */
-  --bm-sea-top: #04080f;
-  --bm-sea-bottom: #071120;
-  --bm-land: #1b222c;
-  --bm-land-hi: #28313d;
-  --bm-coast: rgba(104, 220, 240, 0.55);
-  --bm-coast-glow: rgba(60, 170, 200, 0.22);
-  --bm-green: rgba(28, 72, 54, 0.72);
-  --bm-industrial: rgba(66, 52, 40, 0.62);
-  --bm-residential: rgba(62, 58, 54, 0.42);
-  --bm-water: #071120;
-  --bm-water-edge: rgba(74, 158, 196, 0.32);
-  --bm-bld-1: rgba(126, 168, 200, 0.14);
-  --bm-bld-2: rgba(132, 178, 212, 0.22);
-  --bm-bld-3: rgba(146, 196, 232, 0.3);
-  --bm-bld-4: rgba(162, 214, 246, 0.4);
-  --bm-bld-edge: rgba(110, 180, 215, 0.26);
-  --bm-label-1: #e8f4ff;
-  --bm-label-2: #cfe6f5;
-  --bm-label-3: #b9d6e8;
-  --bm-label-4: #a8c6da;
-  --bm-label-5: #94b4c8;
-  --bm-label-6: #8aa8bc;
-  --bm-label-halo: rgba(6, 12, 20, 0.85);
-  --bm-grid: rgba(70, 140, 180, 0.055);
-  --bm-vignette: rgba(0, 0, 0, 0.55);
-  /* 道路：8 階（現值保留，B5 負責去橙化 —— anti-pattern「橙路網」） */
-  --bm-road-1: #ffc061;
-  --bm-road-2: #e0a052;
-  --bm-road-3: #b8845a;
-  --bm-road-4: #7d8a97;
-  --bm-road-5: #67717d;
-  --bm-road-6: #4b545f;
-  --bm-road-7: #3c444d;
-  --bm-road-8: #343b43;
-  /* 建議：主幹道單一琥珀色（B5 遷移時用，取代 8 階橙） */
-  --bm-road-trunk: #d9a341;
+        （tests/theme-token-parity.test.ts 把關）。
 
-  /* ── 紋理（戰術網格 / 掃描線；低對比底紋，唔可以遮蓋地圖） ────── */
-  --grid-line: rgba(120, 190, 220, 0.055);
-  --grid-line-strong: rgba(120, 190, 220, 0.1);
-  --scanline: rgba(255, 255, 255, 0.03);
+       ⚠️ 2026-12 重做：道路由「8 階橙」改為**灰燼骨白**（只有主幹保留
+       一線啞赭）。橙路網 = 地鐵圖觀感，同瘟疫小說調性相反。 */
+  --bm-sea-top: #05080a;
+  --bm-sea-bottom: #081014;
+  --bm-land: #1e2226;
+  --bm-land-hi: #272c30;
+  --bm-coast: rgba(130, 190, 180, 0.55);
+  --bm-coast-glow: rgba(80, 140, 130, 0.2);
+  --bm-green: rgba(30, 58, 44, 0.7);
+  --bm-industrial: rgba(56, 46, 38, 0.62);
+  --bm-residential: rgba(52, 49, 45, 0.45);
+  --bm-water: #081014;
+  --bm-water-edge: rgba(90, 150, 160, 0.3);
+  --bm-bld-1: rgba(200, 190, 170, 0.1);
+  --bm-bld-2: rgba(206, 196, 176, 0.17);
+  --bm-bld-3: rgba(212, 202, 182, 0.24);
+  --bm-bld-4: rgba(220, 210, 190, 0.32);
+  --bm-bld-edge: rgba(180, 170, 150, 0.22);
+  --bm-label-1: #f0e9dc;
+  --bm-label-2: #ded5c4;
+  --bm-label-3: #cabfab;
+  --bm-label-4: #b6a994;
+  --bm-label-5: #a2967f;
+  --bm-label-6: #94886f;
+  --bm-label-halo: rgba(6, 8, 10, 0.88);
+  --bm-grid: rgba(160, 140, 110, 0.05);
+  --bm-vignette: rgba(0, 0, 0, 0.62);
+  /* 道路：8 階（主 → 次）。去橙化：主幹啞赭，其餘灰燼。 */
+  --bm-road-1: #8f7043;
+  --bm-road-2: #6f5c45;
+  --bm-road-3: #574d3f;
+  --bm-road-4: #47423b;
+  --bm-road-5: #3d3a34;
+  --bm-road-6: #34322d;
+  --bm-road-7: #2c2a26;
+  --bm-road-8: #242322;
+  --bm-road-trunk: #8f7043;
+
+  /* ── 紋理（低對比底紋，唔可以遮蓋地圖） ─────────────────────── */
+  --grid-line: rgba(160, 140, 110, 0.05);
+  --grid-line-strong: rgba(160, 140, 110, 0.1);
+  --scanline: rgba(255, 246, 230, 0.022);
 
   /* ── 玻璃（面積受限；blur ≤8px、面積 ≤25%） ──────────────────── */
-  --glass: rgba(18, 24, 32, 0.86);
-  --glass-solid: rgba(18, 24, 32, 0.97);
+  --glass: rgba(13, 15, 17, 0.88);
+  --glass-solid: rgba(13, 15, 17, 0.97);
 
-  /* ── 切角（HUD 儀器語言，唔用圓角） ─────────────────────────── */
+  /* ── 切角（殘卷語言：只用 2px 微切，唔再用 HUD 大斜角） ───────── */
   --clip: polygon(
-    10px 0,
+    2px 0,
     100% 0,
-    100% calc(100% - 10px),
-    calc(100% - 10px) 100%,
+    100% calc(100% - 2px),
+    calc(100% - 2px) 100%,
     0 100%,
-    0 10px
+    0 2px
   );
   --clip-sm: polygon(
-    6px 0,
+    1px 0,
     100% 0,
-    100% calc(100% - 6px),
-    calc(100% - 6px) 100%,
+    100% calc(100% - 1px),
+    calc(100% - 1px) 100%,
     0 100%,
-    0 6px
+    0 1px
   );
 
   /* ── 間距（7 級，4/8 節奏） ──────────────────────────────────── */
@@ -132,16 +142,16 @@
   --sp-8: 32px;
   --sp-12: 48px;
 
-  /* ── 圓角 ────────────────────────────────────────────────────── */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  /* ── 圓角（殘卷：近乎方角，只留 2/4/6px 的紙邊倒角） ─────────── */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
   --radius-pill: 999px;
 
-  /* ── 陰影 ────────────────────────────────────────────────────── */
-  --shadow-low: 0 1px 2px rgba(0, 0, 0, 0.32);
-  --shadow-medium: 0 4px 12px rgba(0, 0, 0, 0.36);
-  --shadow-high: 0 12px 32px rgba(0, 0, 0, 0.44);
+  /* ── 陰影（紙疊：硬邊 + 柔暈，唔用發光） ─────────────────────── */
+  --shadow-low: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-medium: 0 6px 18px rgba(0, 0, 0, 0.5);
+  --shadow-high: 0 18px 48px rgba(0, 0, 0, 0.6);
 
   /* ── z-index（7 級；由低到高） ───────────────────────────────── */
   --z-map: 0;
@@ -160,10 +170,16 @@
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-emphasis: cubic-bezier(0.3, 0, 0, 1.1);
 
-  /* ── 字體（純系統 stack，零 bundled font，spec §7.2） ────────── */
+  /* ── 字體（純系統 stack，零 bundled font，spec §7.2） ──────────
+       ⚠️ 新增 serif stack 只為「小說感」：標題、章號、數字、引文用襯線；
+          正文／控制項仍然用 sans（細字更易讀）。全部系統字，零下載。 */
   --font-sans:
     system-ui, -apple-system, "Segoe UI", "PingFang HK", "PingFang TC",
     "Noto Sans CJK HK", "Microsoft JhengHei", "Microsoft YaHei", sans-serif;
+  --font-serif:
+    "Songti TC", "Songti SC", "Source Han Serif TC", "Noto Serif CJK TC",
+    "Noto Serif TC", "PMingLiU", "MingLiU", "SimSun", "Georgia",
+    "Times New Roman", serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* ── 字級階梯（硬下限 12px，規則見 spec §7.3） ────────────────── */
@@ -174,98 +190,103 @@
   --fs-lg: 20px;
   --fs-xl: 24px;
   --fs-2xl: 32px;
+  /* 標題階梯（襯線專用） */
+  --fs-title: 18px;
+  --fs-display: 26px;
 
   /* ── 行高 ────────────────────────────────────────────────────── */
   --lh-tight: 1.25;
   --lh-normal: 1.5;
+  /* 小說正文：較鬆，似書頁 */
+  --lh-relaxed: 1.8;
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
-   Light theme（opt-in；唔跟系統偏好）
+   Light theme（opt-in；唔跟系統偏好）——「殘卷」
    ══════════════════════════════════════════════════════════════════════════ */
 [data-theme="light"] {
   color-scheme: light;
 
-  --bg-base: #f5f2ec;
-  --bg-surface: #ffffff;
-  --bg-elevated: #faf8f4;
-  --bg-overlay: rgba(20, 24, 28, 0.48);
+  --bg-base: #e8dfcd;
+  --bg-surface: #f3ecdc;
+  --bg-elevated: #faf5e9;
+  --bg-overlay: rgba(28, 22, 16, 0.5);
 
-  --border-subtle: #e2ddd3;
-  --border-strong: #c8c1b4;
+  --border-subtle: #d6cab2;
+  --border-strong: #b9a98c;
 
-  --text-primary: #1b1f26;
-  --text-secondary: #4a525e;
-  --text-muted: #5f6873;
-  --text-inverse: #f5f2ec;
+  --text-primary: #1f1a14;
+  --text-secondary: #4a4136;
+  --text-muted: #665d50;
+  --text-inverse: #f7f1e4;
 
-  --accent: #0c6f88;
-  --accent-strong: #0a6b85;
-  --danger: #c62a2f;
-  --danger-soft: #f3d6d6;
-  --safe: #1f7a33;
-  --warn: #8a6414;
-  --unknown: #71777f;
-  --focus-ring: #0b5f80;
+  --accent: #9e2b22;
+  --accent-strong: #b8332a;
+  --danger: #a8231d;
+  --danger-soft: #f0d9d3;
+  --safe: #3f6b34;
+  --warn: #7d5f1f;
+  --unknown: #6b6660;
+  --focus-ring: #7a4a12;
 
-  --zone-survivor: #1f7a33;
-  --zone-nest: #c62a2f;
-  --zone-quarantine: #8a6414;
-  --zone-contested: #7a4fa3;
-  --zone-unknown: #71777f;
+  --zone-survivor: #3f6b34;
+  --zone-nest: #a8231d;
+  --zone-quarantine: #7d5f1f;
+  --zone-contested: #5e4570;
+  --zone-unknown: #6b6660;
 
-  --zone-survivor-fill: rgba(31, 122, 51, 0.12);
-  --zone-nest-fill: rgba(198, 42, 47, 0.16);
-  --zone-quarantine-fill: rgba(138, 100, 20, 0.12);
-  --zone-contested-fill: rgba(122, 79, 163, 0.12);
-  --zone-unknown-fill: rgba(113, 119, 127, 0.08);
+  --zone-survivor-fill: rgba(63, 107, 52, 0.12);
+  --zone-nest-fill: rgba(168, 35, 29, 0.15);
+  --zone-quarantine-fill: rgba(125, 95, 31, 0.12);
+  --zone-contested-fill: rgba(94, 69, 112, 0.12);
+  --zone-unknown-fill: rgba(107, 102, 96, 0.08);
 
-  /* Basemap palette（light） */
-  --bm-sea-top: #c3d2e0;
-  --bm-sea-bottom: #aec1d3;
-  --bm-land: #eef1f3;
-  --bm-land-hi: #f8fafb;
-  --bm-coast: rgba(40, 96, 130, 0.55);
-  --bm-coast-glow: rgba(60, 130, 170, 0.18);
-  --bm-green: rgba(150, 200, 160, 0.6);
-  --bm-industrial: rgba(205, 186, 166, 0.55);
-  --bm-residential: rgba(186, 178, 170, 0.5);
-  --bm-water: #c8d8e6;
-  --bm-water-edge: rgba(60, 120, 160, 0.35);
-  --bm-bld-1: rgba(90, 110, 130, 0.16);
-  --bm-bld-2: rgba(80, 100, 122, 0.24);
-  --bm-bld-3: rgba(70, 92, 116, 0.32);
-  --bm-bld-4: rgba(58, 80, 106, 0.42);
-  --bm-bld-edge: rgba(60, 90, 120, 0.28);
-  --bm-label-1: #12202e;
-  --bm-label-2: #1c2c3c;
-  --bm-label-3: #28394a;
-  --bm-label-4: #354857;
-  --bm-label-5: #435766;
-  --bm-label-6: #4f6373;
-  --bm-label-halo: rgba(248, 250, 251, 0.9);
-  --bm-grid: rgba(40, 90, 130, 0.07);
-  --bm-vignette: rgba(40, 60, 80, 0.2);
-  --bm-road-1: #d98a1f;
-  --bm-road-2: #c47f2c;
-  --bm-road-3: #a8763f;
-  --bm-road-4: #8b9199;
-  --bm-road-5: #7c848c;
-  --bm-road-6: #9aa2ab;
-  --bm-road-7: #a8b0b8;
-  --bm-road-8: #b3bac1;
-  --bm-road-trunk: #8a6414;
+  /* Basemap palette（light）—— 泛黃地圖紙 */
+  --bm-sea-top: #bccbc9;
+  --bm-sea-bottom: #a8b9b6;
+  --bm-land: #efe9da;
+  --bm-land-hi: #f8f3e6;
+  --bm-coast: rgba(58, 96, 92, 0.5);
+  --bm-coast-glow: rgba(70, 120, 112, 0.16);
+  --bm-green: rgba(150, 180, 140, 0.55);
+  --bm-industrial: rgba(200, 182, 156, 0.5);
+  --bm-residential: rgba(190, 178, 158, 0.45);
+  --bm-water: #c2d1ce;
+  --bm-water-edge: rgba(70, 120, 112, 0.3);
+  --bm-bld-1: rgba(90, 80, 64, 0.14);
+  --bm-bld-2: rgba(80, 70, 56, 0.22);
+  --bm-bld-3: rgba(70, 60, 46, 0.3);
+  --bm-bld-4: rgba(58, 48, 36, 0.4);
+  --bm-bld-edge: rgba(80, 68, 52, 0.26);
+  --bm-label-1: #1c1710;
+  --bm-label-2: #2a231a;
+  --bm-label-3: #3a3125;
+  --bm-label-4: #4a4032;
+  --bm-label-5: #5a4e3d;
+  --bm-label-6: #665946;
+  --bm-label-halo: rgba(248, 243, 230, 0.9);
+  --bm-grid: rgba(120, 100, 70, 0.06);
+  --bm-vignette: rgba(80, 64, 44, 0.22);
+  --bm-road-1: #9a7a48;
+  --bm-road-2: #8d7a5e;
+  --bm-road-3: #9a8b74;
+  --bm-road-4: #a39681;
+  --bm-road-5: #ada08b;
+  --bm-road-6: #b6aa96;
+  --bm-road-7: #bfb4a1;
+  --bm-road-8: #c7bcaa;
+  --bm-road-trunk: #7d5f1f;
 
-  --grid-line: rgba(40, 80, 110, 0.07);
-  --grid-line-strong: rgba(40, 80, 110, 0.12);
-  --scanline: rgba(0, 0, 0, 0.022);
+  --grid-line: rgba(120, 100, 70, 0.06);
+  --grid-line-strong: rgba(120, 100, 70, 0.11);
+  --scanline: rgba(60, 44, 24, 0.02);
 
-  --glass: rgba(255, 255, 255, 0.86);
-  --glass-solid: rgba(255, 255, 255, 0.97);
+  --glass: rgba(250, 245, 233, 0.88);
+  --glass-solid: rgba(250, 245, 233, 0.97);
 
-  --shadow-low: 0 1px 2px rgba(31, 39, 51, 0.08);
-  --shadow-medium: 0 4px 12px rgba(31, 39, 51, 0.1);
-  --shadow-high: 0 12px 32px rgba(31, 39, 51, 0.14);
+  --shadow-low: 0 1px 2px rgba(60, 44, 24, 0.12);
+  --shadow-medium: 0 6px 18px rgba(60, 44, 24, 0.14);
+  --shadow-high: 0 18px 48px rgba(60, 44, 24, 0.18);
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -273,15 +294,15 @@
    ══════════════════════════════════════════════════════════════════════════ */
 @media (prefers-contrast: more) {
   :root {
-    --border-subtle: #3a475a;
-    --border-strong: #4d5d72;
-    --text-secondary: #c2d0e0;
-    --text-muted: #a3b3c6;
+    --border-subtle: #3a352e;
+    --border-strong: #554d42;
+    --text-secondary: #cfc7b8;
+    --text-muted: #b3ab9b;
   }
   [data-theme="light"] {
-    --border-subtle: #b8b0a2;
-    --border-strong: #9c9488;
-    --text-secondary: #333b46;
-    --text-muted: #4a525e;
+    --border-subtle: #a89a80;
+    --border-strong: #8a7c62;
+    --text-secondary: #332b20;
+    --text-muted: #4a4136;
   }
 }

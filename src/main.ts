@@ -57,6 +57,20 @@ import "./styles/chronicle.css";
  */
 import "./styles/layout.css";
 
+/*
+ * 「病港・殘卷」視覺層（2026-12 UI/UX 重做）
+ * ----------------------------------------
+ * 為何要排喺**最後**：`legacy-migrated.css` 開頭有第二套舊 `:root`
+ * （`--accent-blue`＝藍、`--accent-orange`＝橙、`--fs-xs: 11px`…），排喺
+ * `tokens.css` 之後 → 同特異度「後者勝」→ **V2 token 被靜默蓋走**。
+ * 本檔喺最後一層把舊 token 名稱重新綁定到新主題，並重寫元件外觀。
+ *
+ * ⚠️ `map.css` / `mobile.css` 由元件 runtime 注入（排得更後）——
+ * 所以本檔對 legend／控制項／面板用 ID 前綴（`#map-pane`／`#app-root`）
+ * 提升特異度，而**唔會**改動版面尺寸（闊度、snap、safe-area 留返俾佢哋）。
+ */
+import "./styles/novel.css";
+
 import { mountIconSprite } from "./ui/icons";
 import { App } from "./app";
 import { initRouter } from "./router";

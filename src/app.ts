@@ -296,11 +296,11 @@ export class App {
           <p class="tagline">互動戰術地圖 · 世界檔案 · 編年史</p>
         </div>
         <nav aria-label="主要導覽">
-          <button id="btn-mode" type="button" class="nav-btn" title="切換編年史／章節視圖">📜 編年史</button>
-          <button id="btn-search" type="button" class="nav-btn">🔍 搜尋</button>
-          <button id="btn-share" type="button" class="nav-btn" title="複製呢一章嘅連結">🔗</button>
-          <button id="btn-export" type="button" class="nav-btn" title="匯出目前地圖為 PNG">⬇</button>
-          <button id="btn-theme" type="button" class="nav-btn" title="切換深色／淺色主題">🌙</button>
+          <button id="btn-mode" type="button" class="nav-btn" title="切換編年史／章節視圖">編年史</button>
+          <button id="btn-search" type="button" class="nav-btn">搜尋</button>
+          <button id="btn-share" type="button" class="nav-btn" title="複製呢一章嘅連結">分享</button>
+          <button id="btn-export" type="button" class="nav-btn" title="匯出目前地圖為 PNG">匯出</button>
+          <button id="btn-theme" type="button" class="nav-btn" title="切換深色／淺色主題">暗</button>
           <button id="btn-help" type="button" class="nav-btn" title="鍵盤快捷鍵（?）">?</button>
           <button id="btn-about" type="button" class="nav-btn">關於</button>
           <button id="btn-toggle-panel" type="button" class="nav-btn panel-toggle"
@@ -684,7 +684,7 @@ export class App {
     const btnMode = this.root.querySelector("#btn-mode");
     if (btnMode) {
       btnMode.textContent =
-        mode === "chronicle" ? "📜 編年史" : mode === "zone" ? "◈ 區域" : "📖 章節";
+        mode === "chronicle" ? "編年史" : mode === "zone" ? "區域" : "章節";
     }
 
     if (mode === "zone") {
@@ -707,7 +707,7 @@ export class App {
   private updateThemeButton(theme: "dark" | "light"): void {
     const btn = this.root.querySelector("#btn-theme");
     if (!btn) return;
-    btn.textContent = theme === "dark" ? "🌙" : "☀️";
+    btn.textContent = theme === "dark" ? "暗" : "亮";
     btn.setAttribute(
       "title",
       theme === "dark" ? "切換到淺色主題" : "切換到深色主題",

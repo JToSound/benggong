@@ -68,6 +68,7 @@
 
 | # | 項 | 影響 | 難度 | 備註 |
 |---|---|---|---|---|
+| D6 | **UI/UX 重做（小說風格 ＋ 特效）** | 前端 | **高** | ✅ **2026-12-03 完成**：根因＝三套 CSS token 並存，舊 `:root` 排喺 V2 之後令設計系統靜默失效（`--fs-xs` 11px、`--accent-blue`／`--accent-orange`）。新增 `src/styles/novel.css`（最後一層重新綁定 ＋ 元件重寫 ＋ 特效）。視覺基線 12 狀態重生並驗證 0 diff。見 `d6-novel-ui-redesign.md` |
 | 6 | **`characters.json` 可重現性** | 資料 | **高** | ✅ **2026-10-16 第五輪：id 集合完全一致**（327＝327，`id_hash` 相同；0 extra ＋ 0 missing）。327 條之中 **326 條逐 byte 相同**，只剩 `主角` 一條有欄位級差異（凍結版 alias 較豐富 vs 重建版章節較完整）。根因：`老師` 嘅合併寫喺 `merge_routes`（只有產生器讀），而 `merge_characters.py` 只讀決定檔。見 `c5-narrator-duplicate-closure.md` |
 | 7 | **169 個塌縮座標** | C4 | 中 | 被 `inferred_from` 鎖定 |
 | 13 | ~~**`RC-NOFAKEZOOM-ACCUM`**~~ | C3 | — | ✅ **已修**（見 `rc-nofakezoom-accum.md`） |
