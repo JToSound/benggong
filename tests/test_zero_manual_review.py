@@ -232,12 +232,17 @@ def test_build_public_dataset_header_has_frozen_warning():
     """產生器檔頭必須保留「歷史損壞」警告 + C 項非破壞性契約（防有人刪走）。
 
     Gate 2 加嘅係「唔可以跑」警告；C 項修復之後產生器改為非破壞性預設，
-    但歷史損壞數字（330/344、704/629）同「唔喺 run_pipeline」仍然要寫住，
-    同時要標明新契約（非破壞性 + `--force` 逃生門）。
+    但歷史損壞數字同「唔喺 run_pipeline」仍然要寫住，同時要標明新契約
+    （非破壞性 + `--force` 逃生門）。
+
+    ⚠️ 2026-10-16 第五輪：數字由 330→344 改為 **327→345** —— 因為凍結檔
+    合併咗 3 個敘事者重複記錄（330→327），而預設建置亦因為「老師」嘅合併
+    搬入決定檔而變 345。測試守嘅係**意圖**（檔頭要列明損壞數字），
+    唔係死守某組歷史數字。
     """
     src = (REPO / "scripts" / "build_public_dataset.py").read_text(encoding="utf-8")
     assert "唔喺 run_pipeline.py" in src, "檔頭警告唔見咗"
-    assert "330" in src and "344" in src, "檔頭警告應該列明 330 → 344 損壞數字"
+    assert "327" in src and "345" in src, "檔頭警告應該列明 327 → 345 損壞數字"
     assert "704" in src and "629" in src, "檔頭警告應該列明 locations 704 → 629"
     # C 項修復契約
     assert "非破壞性" in src, "檔頭應該標明非破壞性預設（C 項修復契約）"
@@ -269,16 +274,17 @@ def test_build_public_dataset_default_write_is_non_destructive():
 
 
 #: `data/public/characters.json` 凍結角色 id 集合嘅 sha256
-#: （= sha256("\n".join(sorted(ids)))；Gate 2 實測，330 條）。
+#: （= sha256("\n".join(sorted(ids)))；Gate 2 實測 330 條 → 2026-10-16 合併
+#: 3 個敘事者重複記錄之後 327 條）。
 #:
 #: ⚠️ 為何用「id 集合 hash」而**唔**用「數量」：
-#:   重跑 `build_public_dataset.py` 會令 characters 由 330 → 344（**數量增加**），
-#:   但同時遺失 11 個已合併角色 —— 即「數量增加但內容遺失」。
-#:   所以 `assert len >= 330` 根本捉唔到；id 集合一變就即刻變紅。
+#:   重跑 `build_public_dataset.py`（無 `--merge-decisions`）會令 characters 由
+#:   327 → 345（**數量增加**），但同時遺失 15 個已合併角色 —— 即「數量增加但
+#:   內容遺失」。所以 `assert len >= 327` 根本捉唔到；id 集合一變就即刻變紅。
 #: 完整 id 清單見 `artifacts/gate2/characters_id_anchor.json`；
 #: 對照用：`git show HEAD:data/public/characters.json`。
 FROZEN_CHARACTER_IDS_SHA256 = (
-    "834b42f97bc675a063003904e723a9d0b2fc015ecc4c956c7cd525e3cdebeaf1"
+    "31d17c52f8cb2870a6650db61a7dced775bba5ca3d2803b02b14e29764536be2"
 )
 
 
@@ -288,7 +294,7 @@ def test_frozen_character_ids_unchanged():
     digest = hashlib.sha256("\n".join(ids).encode("utf-8")).hexdigest()
     assert digest == FROZEN_CHARACTER_IDS_SHA256, (
         "characters.json 角色 id 集合已變（疑似重跑咗 build_public_dataset.py："
-        f"330 → 344，遺失 11 個已合併角色）。實際 {len(ids)} 條，"
+        f"327 → 345，遺失 15 個已合併角色）。實際 {len(ids)} 條，"
         f"sha256={digest[:16]}…；預期 {FROZEN_CHARACTER_IDS_SHA256[:16]}…。"
         " 對照清單：artifacts/gate2/characters_id_anchor.json"
     )

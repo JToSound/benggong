@@ -124,6 +124,20 @@ def propagate_references_inplace(
     def walk(x: Any) -> None:
         nonlocal n
         if isinstance(x, dict):
+            # ⚠️ 角色 id 有時係 dict 嘅 **key**（例如 `character_roles: {id: role}`）。
+            # 只改 value 會令 key 變成斷鏈（指向唔存在嘅角色）。實測 2026-10-16：
+            # `character_roles` 嘅 key 就係角色 id，而原本嘅實作完全冇處理 key。
+            for k in [k for k in list(x) if isinstance(k, str) and k in merge_map]:
+                dst = merge_map[k]
+                val = x.pop(k)
+                if dst in x:
+                    # 兩邊都出現（例如同一事件既有「老師」又有「主角」）→
+                    # 保留較強嘅身份（subject > mentioned），唔好靜默降級。
+                    if val == "subject" and x[dst] != "subject":
+                        x[dst] = val
+                else:
+                    x[dst] = val
+                n += 1
             for k, v in list(x.items()):
                 if isinstance(v, str):
                     if k in ("character_id", "id") and v in merge_map:

@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import argparse
+import datetime as _dt
 import json
 import sys
 from pathlib import Path
@@ -119,7 +120,7 @@ def main() -> int:
     LOG.write_text(
         json.dumps(
             {
-                "applied_at": "2026-09-16",
+                "applied_at": _dt.date.today().isoformat(),
                 "reviewed_by": decisions.get("reviewed_by"),
                 "merged_count": len(merge_map),
                 "merges": [

@@ -45,9 +45,9 @@ describe("B3 searchIndex：結構", () => {
     world = await loadWorldData({ fetchImpl: recordingFetch() });
   });
 
-  it("entries = 330 + 48 + 704 + 1796 + 195 = 3,073；次序穩定", () => {
+  it("entries = 327 + 48 + 704 + 1796 + 195 = 3,070；次序穩定", () => {
     const idx = world.indexes.search;
-    expect(idx.entries).toHaveLength(3073);
+    expect(idx.entries).toHaveLength(3070);
     // 次序：character → zone → location → event → chapter
     const seen: string[] = [];
     for (const e of idx.entries) if (seen[seen.length - 1] !== e.kind) seen.push(e.kind);
@@ -57,7 +57,7 @@ describe("B3 searchIndex：結構", () => {
   it("byKind 5 類齊全，size 正確", () => {
     const idx = world.indexes.search;
     expect([...idx.byKind.keys()].sort()).toEqual([...KINDS].sort());
-    expect(idx.byKind.get("character")).toHaveLength(330);
+    expect(idx.byKind.get("character")).toHaveLength(327);
     expect(idx.byKind.get("zone")).toHaveLength(48);
     expect(idx.byKind.get("location")).toHaveLength(704);
     expect(idx.byKind.get("event")).toHaveLength(1796);

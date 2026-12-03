@@ -59,8 +59,8 @@ describe("B3 索引：locationsById / eventsById / zonesById / charactersById", 
     }
   });
 
-  it("charactersById：330 個角色全中", () => {
-    expect(world.indexes.charactersById.size).toBe(330);
+  it("charactersById：327 個角色全中", () => {
+    expect(world.indexes.charactersById.size).toBe(327);
     for (const c of world.data.characters) {
       expect(world.indexes.charactersById.get(c.id)).toBe(c);
     }

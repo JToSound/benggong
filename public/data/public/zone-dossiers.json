@@ -1,10 +1,10 @@
 {
   "schema_version": 2,
   "generated_from": {
-    "zones": "3454575fcf3c51cc658acaaa33b63f62d1c8cece5a02ef8fa394c3aa98adc3e2",
+    "zones": "ce900fd4bff3f17afdc052d56619f6100d6df111ace82459268a2e6eab6d3ba8",
     "chapter_summaries": "5e237c280210eefcb2a5053f983202ce92bd64ab40b7b522dcd3bff387cd1612",
-    "events": "f10d631760fa63dc02e687c40843909f0a8243e75e0d9f11a11291a5a826bcac",
-    "timeline": "2763f71c37a130708e321b122c853ed2c389fa1cc8a125f40cec9320fb76c5d8"
+    "events": "74ee5ad8c3956ca949afaefd4b22032603176ee6abae9de5d2632afc2065c958",
+    "timeline": "90bf0336168a5887c045e2ded341105cf929ec4c6503f9395663a6cc0409f8eb"
   },
   "dossiers": [
     {
@@ -313,6 +313,7 @@
       },
       "key_characters": [
         "不破尚",
+        "主角",
         "公仔",
         "夏當",
         "天腦",
@@ -375,7 +376,6 @@
         "奎斯",
         "娃娃",
         "少佐",
-        "攻擊學老師",
         "滿天",
         "犬京",
         "王達尼",
@@ -2685,7 +2685,6 @@
         "德蘭女教主",
         "心理醫生",
         "愛紗",
-        "攻擊學病者老師",
         "新型病者「王」",
         "明哥",
         "明雲",

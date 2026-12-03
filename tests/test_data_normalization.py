@@ -243,6 +243,9 @@ def test_normalize_script_is_idempotent():
 # 事件／時間線角色連結
 # ---------------------------------------------------------------------------
 LINK = REPO / "scripts" / "link_event_characters.py"
+#: ⚠️ 2026-10-16：連結規則已抽出做共用模組（唯一實作）。
+#: `link_event_characters.py` 而家只係 CLI；規則喺 `event_character_links.py`。
+LINK_RULES = REPO / "scripts" / "event_character_links.py"
 
 
 def test_events_have_character_links(events):
@@ -415,7 +418,7 @@ def test_single_latin_letters_allowed_as_names():
     """
     import importlib.util
 
-    spec = importlib.util.spec_from_file_location("link", LINK)
+    spec = importlib.util.spec_from_file_location("link_rules", LINK_RULES)
     mod = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
     spec.loader.exec_module(mod)

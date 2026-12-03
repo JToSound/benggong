@@ -80,7 +80,8 @@ describe("B3 adapter：loadWorldData 契約", () => {
     expect(world.data.events.length).toBe(1796);
     expect(world.data.routes.length).toBe(42);
     expect(world.data.zones.length).toBe(48);
-    expect(world.data.characters.length).toBe(330);
+    // 2026-10-16：330 → 327（合併 3 個敘事者重複記錄）
+    expect(world.data.characters.length).toBe(327);
     expect(world.data.chronicle.length).toBe(1320);
     expect(Object.keys(world.data.chapterSummaries).length).toBe(195);
   });
@@ -163,19 +164,19 @@ describe("B3 adapter：toWorldIndex 滿足 B2 契約", () => {
     expect(wi.events).toHaveLength(1796);
     expect(wi.locations).toHaveLength(704);
     expect(wi.routes).toHaveLength(42);
-    expect(wi.characters).toHaveLength(330);
+    expect(wi.characters).toHaveLength(327);
     expect(wi.chronicle).toHaveLength(1320);
 
     expect(wi.zonesById.size).toBe(48);
     expect(wi.eventsById.size).toBe(1796);
     expect(wi.locationsById.size).toBe(704);
-    expect(wi.charactersById.size).toBe(330);
+    expect(wi.charactersById.size).toBe(327);
     expect(wi.routesById.size).toBe(42);
     expect(wi.routesByCharacter.size).toBeGreaterThan(0);
     expect(wi.eventsByZone.size).toBe(48);
     expect(wi.zonesByLocation.size).toBeGreaterThan(0);
     expect(wi.dossierByZone.size).toBe(0); // lazy
-    expect(wi.searchIndex).toHaveLength(330 + 48 + 704 + 1796 + 195);
+    expect(wi.searchIndex).toHaveLength(327 + 48 + 704 + 1796 + 195);
 
     // 同一個 reference：B2 selectDossier 唔使改簽名都食到 lazy 結果
     expect(wi.dossierByZone).toBe(world.indexes.dossierByZone);

@@ -7,7 +7,7 @@
 逐 byte 重現**（實測，見下）。舊版每次跑都會直接覆蓋已凍結嘅公開資產，
 造成不可逆損壞：
 
-  - `data/public/characters.json`：330 條 → 344 條
+  - `data/public/characters.json`：327 條 → 345 條
     （新增未合併角色 + **遺失 11 個已合併角色**；即「數量增加但內容遺失」）
   - `data/public/locations.geojson`：704 → 629（覆蓋後續階段成果）
 
@@ -72,6 +72,13 @@ from character_merge_core import (  # noqa: E402
     merge_records_inplace,
     propagate_references_inplace,
 )
+
+# ⚠️ 事件↔角色連結亦係**共用**嘅（`scripts/event_character_links.py`）——
+# `link_event_characters.py` 用同一份實作。
+# 為何要喺產生器**自己**做（L-5）：原本只有獨立腳本會填 `characters`，
+# 所以 provisional 嘅 events/timeline 全部係空陣列 → 合併時嘅
+# `propagate_references_inplace()` 永遠命中 0 處，「全鏈重建」根本唔可能。
+from event_character_links import link_all  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CANDIDATES = REPO_ROOT / "data/private/evidence/candidates.jsonl"
@@ -622,7 +629,7 @@ def _write_json(path: Path, doc, *, force: bool) -> str:
     """寫入 JSON，但**唔覆蓋已存在嘅檔**（除咗明確 force）。
 
     回傳 `'written'` 或 `'preserved'`。呢個就係 C 項修復嘅核心：
-    重跑唔可以削減經審閱嘅公開資產（330 → 344 / 704 → 629 嘅損壞就係
+    重跑唔可以削減經審閱嘅公開資產（327 → 345 / 704 → 629 嘅損壞就係
     因為舊版無條件覆蓋）。
     """
     if path.exists() and not force:
@@ -841,7 +848,7 @@ def main(
         "    已存在嘅公開資產一律保留；只有唔存在嘅檔先會寫入。\n"
         f"    輸出目錄：{target_dir}\n"
         "    ⚠️ 加 --force 會強制覆蓋，重現歷史損壞：\n"
-        "       - characters.json 330 → 344（遺失 11 個已合併角色）\n"
+        "       - characters.json 327 → 345（遺失 15 個已合併角色）\n"
         "       - locations.geojson 704 → 629\n"
         "    本腳本依然唔喺 run_pipeline.py 之內（刻意）。\n",
         file=sys.stderr,
@@ -957,6 +964,9 @@ def main(
                 "date_sort": f"ch{cand['chapter']:03d}",
                 "chapter": cand["chapter"],
                 "location_id": None,
+                # ⚠️ `title` 必須同 event 一致 —— 否則 timeline 嘅角色連結
+                # 只可以靠 description 匹配，會同 events 唔一致（實測 40 條）。
+                "title": title,
                 "characters": [],
                 "type": "minor",
                 "spoiler_level": spoiler,
@@ -995,13 +1005,30 @@ def main(
     # ---- routes（暫時空 FeatureCollection：等 location-event 關聯經人手審閱後先有據可依）----
     route_fc = {"type": "FeatureCollection", "features": []}
 
+    # ---- 事件↔角色連結（**產生器自己做**；L-5 修復）----
+    #
+    # ⚠️ 一定要喺**角色合併之前**做：連結會用未合併嘅角色 id（例如「老師」），
+    # 之後 `propagate_references_inplace()` 會將佢哋改寫成 canonical id
+    # （「主角」）—— 咁樣兩個步驟都真正被行使到，而唔係「永遠命中 0 處」。
+    #
+    # ⚠️ 為何要搬入產生器：原本連結只由獨立腳本 `link_event_characters.py` 填，
+    # 所以 provisional 嘅 events/timeline 全部係空陣列（0/1,796）→
+    # 合併時嘅引用更新永遠係 0 處 →「全鏈重建」根本唔可能。
+    link_stats = link_all(char_records, event_features, tl_records)
+    print(
+        f"  🔗 事件↔角色連結：events {link_stats['events']['linked']}"
+        f"/{link_stats['events']['total']}、timeline {link_stats['timeline']['linked']}"
+        f"/{link_stats['timeline']['total']}（可用名稱 {link_stats['names']} 個；"
+        f"timeline↔events 唔一致 {link_stats['mismatch']}）"
+    )
+
     # ---- 角色合併（**opt-in**：`--merge-decisions`；「合併決定前移入產生器」）----
     #
     # 為何要喺**寫入之前**做：咁樣 provisional 輸出直接係「已合併」狀態，
     # 唔需要之後再跑破壞性嘅 `merge_characters.py`。
     #
     # ⚠️ 為何預設**唔做**：決定檔住喺 `data/private/`（CI 冇）→ 如果預設套用，
-    # 產生器嘅輸出就會**取決於環境**（本機 333、CI 344）→ 唔可重現。
+    # 產生器嘅輸出就會**取決於環境**（本機 327、CI 345）→ 唔可重現。
     # 所以一定要明確指明。
     merge_report: dict[str, Any] | None = None
     if merge_decisions is not None and Path(merge_decisions).exists():
@@ -1019,6 +1046,7 @@ def main(
             "characters_before": before_n,
             "characters_after": len(char_records),
             "reference_updates": ref_hits,
+            "event_character_links": link_stats,
         }
         print(
             f"  📜 角色合併：{before_n} → {len(char_records)}"

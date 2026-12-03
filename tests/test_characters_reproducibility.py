@@ -40,7 +40,7 @@ import build_public_dataset as bpd  # noqa: E402
 #: 同 `tests/test_zero_manual_review.py` 一致嘅凍結 id 錨（單一真相來源：
 #: 兩個檔各自持有同一 hash；若果改咗錨，兩個測試會一齊紅，唔會靜默走樣）。
 FROZEN_CHARACTER_IDS_SHA256 = (
-    "834b42f97bc675a063003904e723a9d0b2fc015ecc4c956c7cd525e3cdebeaf1"
+    "31d17c52f8cb2870a6650db61a7dced775bba5ca3d2803b02b14e29764536be2"
 )
 FROZEN_LOCATIONS_MIN = 704
 
@@ -194,23 +194,31 @@ def test_rerun_preserves_all_generator_owned_files(frozen_rerun):
 def test_reconcile_report_identifies_absorbed_merged_names(frozen_rerun):
     """reconcile 報告要指出「provisional 名 = 凍結別名」＝已被下游合併嘅角色。
 
-    Gate 2 講「遺失 11 個已合併角色」；實測 merge 決定檔有 12 個 from，
-    其中 11 個會以獨立記錄重現，另有 3 個 `鳥嘴*` 變體亦已被合併
-    → 報告應該捉到 14 個。
+    ⚠️ 2026-10-16 第五輪：14 → **17**。因為「老師／攻擊學老師／攻擊學病者老師」
+    嘅合併搬入決定檔之後，呢 3 個名亦由凍結檔消失（成為「主角」嘅 aliases）
+    → reconcile 多捉 3 個。baseline 亦由 330 變 327。
     """
     ch = frozen_rerun["report"]["characters"]
-    assert ch["baseline_count"] == 330
-    assert len(ch["provisional_names_absorbed_by_baseline_aliases"]) == 14, (
-        "reconcile 應該指出 14 個已被下游合併嘅名"
+    assert ch["baseline_count"] == 327
+    assert len(ch["provisional_names_absorbed_by_baseline_aliases"]) == 17, (
+        "reconcile 應該指出 17 個已被下游合併嘅名"
     )
 
 
 def test_reconcile_report_flags_unreproducible_baseline_records(frozen_rerun):
-    """凍結資產有、provisional 冇嘅記錄要如實報告（呢啲唔可以由輸入重現）。"""
+    """⭐ 凍結資產**冇任何**記錄係 provisional 產生唔到嘅（`baseline_only_ids` = 0）。
+
+    ⚠️ 2026-10-16 第五輪：由 1 → **0**。舊版記錄「凍結有一條 `老師`（provisional
+    只出到 `鳥嘴老師`）」；而家「老師」已經喺凍結檔合併入「主角」→ 唔再有
+    「凍結有、輸入產生唔到」嘅記錄。呢個係 C 項最核心嘅改善。
+    """
     ch = frozen_rerun["report"]["characters"]
-    # 實測：凍結有一條 `老師`（provisional 只出到 `鳥嘴老師`）→ 唔可以重算得到。
-    assert len(ch["baseline_only_ids"]) == 1
-    assert len(ch["provisional_unmatched_new_names"]) == 1
+    assert ch["baseline_only_ids"] == [], (
+        f"唔應該再有「凍結有、provisional 產生唔到」嘅記錄，實測 {ch['baseline_only_ids']}"
+    )
+    # 反向：provisional 仍然有 1 個名係凍結檔完全冇（`鳥嘴老師`）—— 呢個係
+    # 「預設建置（未合併）」同「凍結檔（已合併）」嘅正常差異，由決定檔處理。
+    assert list(ch["provisional_unmatched_new_names"].values()) == ["鳥嘴老師"]
 
 
 # ---- builder 功能保留 ----
@@ -228,7 +236,7 @@ def test_provisional_build_still_writes_full_dataset(provisional_build):
     ):
         assert (provisional_build / fname).exists(), fname
     chars = _load(provisional_build / "characters.json")
-    assert len(chars) == 344, "provisional characters 應該係 344（未合併狀態）"
+    assert len(chars) == 345, "provisional characters 應該係 345（未合併狀態）"
     assert len(_loc_ids(provisional_build / "locations.geojson")) == 629
 
 

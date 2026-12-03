@@ -10068,7 +10068,8 @@
           41
         ],
         "characters": [
-          "ent_50c9d96121"
+          "ent_50c9d96121",
+          "ent_dd034941ef"
         ],
         "event_type": "minor",
         "spoiler_level": 2,
@@ -10078,7 +10079,8 @@
         "review_status": "reviewed",
         "source": "bing_gang",
         "character_roles": {
-          "ent_50c9d96121": "mentioned"
+          "ent_50c9d96121": "mentioned",
+          "ent_dd034941ef": "subject"
         },
         "zone_id": "zone_fd96bd24d8",
         "coordinate_source": "cross_chapter_evidence",
@@ -13787,7 +13789,7 @@
         ],
         "characters": [
           "ent_50c9d96121",
-          "ent_8b97e30445"
+          "ent_dd034941ef"
         ],
         "event_type": "minor",
         "spoiler_level": 1,
@@ -13798,7 +13800,7 @@
         "source": "bing_gang",
         "character_roles": {
           "ent_50c9d96121": "mentioned",
-          "ent_8b97e30445": "mentioned"
+          "ent_dd034941ef": "mentioned"
         },
         "zone_id": "zone_24f0592ad1",
         "coordinate_source": "legacy",
@@ -14062,7 +14064,7 @@
         "characters": [
           "ent_7f6734f51b",
           "ent_82a21d93ae",
-          "ent_8b97e30445"
+          "ent_dd034941ef"
         ],
         "event_type": "minor",
         "spoiler_level": 1,
@@ -14074,7 +14076,7 @@
         "character_roles": {
           "ent_7f6734f51b": "subject",
           "ent_82a21d93ae": "mentioned",
-          "ent_8b97e30445": "mentioned"
+          "ent_dd034941ef": "mentioned"
         },
         "zone_id": "zone_24f0592ad1",
         "coordinate_source": "legacy",
@@ -14747,7 +14749,8 @@
         ],
         "characters": [
           "ent_50c9d96121",
-          "ent_82a21d93ae"
+          "ent_82a21d93ae",
+          "ent_dd034941ef"
         ],
         "event_type": "minor",
         "spoiler_level": 0,
@@ -14758,7 +14761,8 @@
         "source": "bing_gang",
         "character_roles": {
           "ent_50c9d96121": "mentioned",
-          "ent_82a21d93ae": "mentioned"
+          "ent_82a21d93ae": "mentioned",
+          "ent_dd034941ef": "mentioned"
         },
         "zone_id": "zone_63245da8ee",
         "coordinate_source": "legacy",
@@ -16900,8 +16904,8 @@
           68
         ],
         "characters": [
-          "ent_31117c1763",
-          "ent_ac57edddaa"
+          "ent_ac57edddaa",
+          "ent_dd034941ef"
         ],
         "event_type": "minor",
         "spoiler_level": 1,
@@ -16911,8 +16915,8 @@
         "review_status": "reviewed",
         "source": "bing_gang",
         "character_roles": {
-          "ent_31117c1763": "mentioned",
-          "ent_ac57edddaa": "mentioned"
+          "ent_ac57edddaa": "mentioned",
+          "ent_dd034941ef": "mentioned"
         },
         "zone_id": "zone_fd96bd24d8",
         "coordinate_source": "cross_chapter_evidence",
@@ -17008,7 +17012,8 @@
           68
         ],
         "characters": [
-          "ent_ac57edddaa"
+          "ent_ac57edddaa",
+          "ent_dd034941ef"
         ],
         "event_type": "minor",
         "spoiler_level": 3,
@@ -17018,7 +17023,8 @@
         "review_status": "reviewed",
         "source": "bing_gang",
         "character_roles": {
-          "ent_ac57edddaa": "subject"
+          "ent_ac57edddaa": "subject",
+          "ent_dd034941ef": "mentioned"
         },
         "zone_id": "zone_fd96bd24d8",
         "coordinate_source": "cross_chapter_evidence",
@@ -17198,8 +17204,8 @@
           68
         ],
         "characters": [
-          "ent_31117c1763",
-          "ent_ac57edddaa"
+          "ent_ac57edddaa",
+          "ent_dd034941ef"
         ],
         "event_type": "minor",
         "spoiler_level": 1,
@@ -17209,8 +17215,8 @@
         "review_status": "reviewed",
         "source": "bing_gang",
         "character_roles": {
-          "ent_31117c1763": "mentioned",
-          "ent_ac57edddaa": "mentioned"
+          "ent_ac57edddaa": "mentioned",
+          "ent_dd034941ef": "mentioned"
         },
         "zone_id": "zone_fd96bd24d8",
         "coordinate_source": "cross_chapter_evidence",
@@ -17384,7 +17390,8 @@
           68
         ],
         "characters": [
-          "ent_ac57edddaa"
+          "ent_ac57edddaa",
+          "ent_dd034941ef"
         ],
         "event_type": "minor",
         "spoiler_level": 3,
@@ -17394,7 +17401,8 @@
         "review_status": "reviewed",
         "source": "bing_gang",
         "character_roles": {
-          "ent_ac57edddaa": "subject"
+          "ent_ac57edddaa": "subject",
+          "ent_dd034941ef": "mentioned"
         },
         "zone_id": "zone_fd96bd24d8",
         "coordinate_source": "cross_chapter_evidence",
@@ -18218,8 +18226,8 @@
           68
         ],
         "characters": [
-          "ent_31117c1763",
-          "ent_ac57edddaa"
+          "ent_ac57edddaa",
+          "ent_dd034941ef"
         ],
         "event_type": "minor",
         "spoiler_level": 1,
@@ -18229,8 +18237,8 @@
         "review_status": "reviewed",
         "source": "bing_gang",
         "character_roles": {
-          "ent_31117c1763": "mentioned",
-          "ent_ac57edddaa": "mentioned"
+          "ent_ac57edddaa": "mentioned",
+          "ent_dd034941ef": "mentioned"
         },
         "zone_id": "zone_fd96bd24d8",
         "coordinate_source": "cross_chapter_evidence",
@@ -18398,7 +18406,8 @@
           68
         ],
         "characters": [
-          "ent_ac57edddaa"
+          "ent_ac57edddaa",
+          "ent_dd034941ef"
         ],
         "event_type": "minor",
         "spoiler_level": 3,
@@ -18408,7 +18417,8 @@
         "review_status": "reviewed",
         "source": "bing_gang",
         "character_roles": {
-          "ent_ac57edddaa": "subject"
+          "ent_ac57edddaa": "subject",
+          "ent_dd034941ef": "mentioned"
         },
         "zone_id": "zone_fd96bd24d8",
         "coordinate_source": "cross_chapter_evidence",
@@ -19342,8 +19352,8 @@
           68
         ],
         "characters": [
-          "ent_31117c1763",
-          "ent_ac57edddaa"
+          "ent_ac57edddaa",
+          "ent_dd034941ef"
         ],
         "event_type": "minor",
         "spoiler_level": 2,
@@ -19353,8 +19363,8 @@
         "review_status": "reviewed",
         "source": "bing_gang",
         "character_roles": {
-          "ent_31117c1763": "mentioned",
-          "ent_ac57edddaa": "mentioned"
+          "ent_ac57edddaa": "mentioned",
+          "ent_dd034941ef": "mentioned"
         },
         "zone_id": "zone_fd96bd24d8",
         "coordinate_source": "cross_chapter_evidence",
@@ -34520,7 +34530,8 @@
           89
         ],
         "characters": [
-          "ent_05b1ee1378"
+          "ent_05b1ee1378",
+          "ent_dd034941ef"
         ],
         "event_type": "minor",
         "spoiler_level": 1,
@@ -34530,7 +34541,8 @@
         "review_status": "reviewed",
         "source": "bing_gang",
         "character_roles": {
-          "ent_05b1ee1378": "mentioned"
+          "ent_05b1ee1378": "mentioned",
+          "ent_dd034941ef": "mentioned"
         },
         "zone_id": "zone_fd96bd24d8",
         "coordinate_source": "cross_chapter_evidence",
@@ -34560,7 +34572,8 @@
         "characters": [
           "ent_5b01a8d7ca",
           "ent_7f6734f51b",
-          "ent_82a21d93ae"
+          "ent_82a21d93ae",
+          "ent_dd034941ef"
         ],
         "event_type": "minor",
         "spoiler_level": 2,
@@ -34572,7 +34585,8 @@
         "character_roles": {
           "ent_5b01a8d7ca": "subject",
           "ent_7f6734f51b": "mentioned",
-          "ent_82a21d93ae": "mentioned"
+          "ent_82a21d93ae": "mentioned",
+          "ent_dd034941ef": "mentioned"
         },
         "zone_id": "zone_21f011edeb",
         "coordinate_source": "legacy",
@@ -34600,7 +34614,8 @@
           89
         ],
         "characters": [
-          "ent_5b01a8d7ca"
+          "ent_5b01a8d7ca",
+          "ent_dd034941ef"
         ],
         "event_type": "minor",
         "spoiler_level": 2,
@@ -34610,7 +34625,8 @@
         "review_status": "reviewed",
         "source": "bing_gang",
         "character_roles": {
-          "ent_5b01a8d7ca": "mentioned"
+          "ent_5b01a8d7ca": "mentioned",
+          "ent_dd034941ef": "mentioned"
         },
         "zone_id": "zone_21f011edeb",
         "coordinate_source": "legacy",
@@ -34640,7 +34656,8 @@
         "characters": [
           "ent_05b1ee1378",
           "ent_7f6734f51b",
-          "ent_82a21d93ae"
+          "ent_82a21d93ae",
+          "ent_dd034941ef"
         ],
         "event_type": "minor",
         "spoiler_level": 2,
@@ -34652,7 +34669,8 @@
         "character_roles": {
           "ent_05b1ee1378": "mentioned",
           "ent_7f6734f51b": "subject",
-          "ent_82a21d93ae": "subject"
+          "ent_82a21d93ae": "subject",
+          "ent_dd034941ef": "mentioned"
         },
         "zone_id": "zone_21f011edeb",
         "coordinate_source": "legacy",
@@ -34681,7 +34699,8 @@
         ],
         "characters": [
           "ent_05b1ee1378",
-          "ent_82a21d93ae"
+          "ent_82a21d93ae",
+          "ent_dd034941ef"
         ],
         "event_type": "minor",
         "spoiler_level": 3,
@@ -34692,7 +34711,8 @@
         "source": "bing_gang",
         "character_roles": {
           "ent_05b1ee1378": "subject",
-          "ent_82a21d93ae": "mentioned"
+          "ent_82a21d93ae": "mentioned",
+          "ent_dd034941ef": "mentioned"
         },
         "zone_id": "zone_21f011edeb",
         "coordinate_source": "legacy",

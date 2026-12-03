@@ -150,7 +150,13 @@ class TestAliasOverride:
     '老師' / '鳥嘴' / '我（敘事者）' 等 alias merge 入 '主角'，避免 route 衝突。"""
 
     def test_manual_resolutions_has_主角_aliases(self):
-        """manual-resolutions.json 必須有 merge_routes 將 53+ aliases 合併到 主角。"""
+        """`主角` 嘅合併來源必須齊（`merge_routes` 或決定檔，兩者合計）。
+
+        ⚠️ 2026-10-16 第五輪：「老師」由 `merge_routes` 搬入
+        `character-merge-decisions.json` —— 因為 `merge_characters.py`
+        （更新凍結檔）**只讀決定檔**，令「老師」一直合併唔到凍結檔。
+        所以呢個測試改為「兩邊合計」，而唔係死守其中一邊。
+        """
         path = REPO / "data/private/review/manual-resolutions.json"
         if not path.exists():
             pytest.skip("manual-resolutions.json 不存在 (私有不入 repo)")
@@ -166,7 +172,16 @@ class TestAliasOverride:
                 break
         assert merge, "manual-resolutions.json 必須有 merge_routes → 主角"
         aliases = set(merge.get("from_aliases", []))
-        # 確認 Phase E 已加入 plain-name aliases
+
+        # 決定檔嗰邊嘅合併來源（同一個 canonical）
+        decisions_path = REPO / "data/private/review/character-merge-decisions.json"
+        if decisions_path.exists():
+            dec = json.loads(decisions_path.read_text(encoding="utf-8"))
+            for m in dec.get("merges", []):
+                if m.get("into") == "主角":
+                    aliases |= set(m.get("from", []))
+
+        # 確認 Phase E 已加入 plain-name aliases（分佈喺兩個檔都可以）
         for required in ("M", "M先生", "老師", "鳥嘴", "我（敘事者）"):
             assert required in aliases, f"必須包含 alias '{required}'"
 

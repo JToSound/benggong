@@ -6717,7 +6717,8 @@
     "title": "盾牌上的「M」字之謎",
     "description": "瑜小六的圓盾上畫有一個「M」字，她表示那不是自己英文名開頭，而是代表一個她十分尊敬的人。",
     "characters": [
-      "ent_50c9d96121"
+      "ent_50c9d96121",
+      "ent_dd034941ef"
     ],
     "type": "minor",
     "spoiler_level": 2,
@@ -6725,7 +6726,8 @@
     "review_status": "reviewed",
     "event_id": "bg_event_257",
     "character_roles": {
-      "ent_50c9d96121": "mentioned"
+      "ent_50c9d96121": "mentioned",
+      "ent_dd034941ef": "subject"
     },
     "coords": [
       114.25343,
@@ -9310,7 +9312,7 @@
     "description": "攻擊學老師殺退病者後因太累躺在地上休息，瑜小六誤以為他已死，蹲下欲揭其面具卻放棄，低頭飲泣。",
     "characters": [
       "ent_50c9d96121",
-      "ent_8b97e30445"
+      "ent_dd034941ef"
     ],
     "type": "minor",
     "spoiler_level": 1,
@@ -9319,7 +9321,7 @@
     "event_id": "bg_event_353",
     "character_roles": {
       "ent_50c9d96121": "mentioned",
-      "ent_8b97e30445": "mentioned"
+      "ent_dd034941ef": "mentioned"
     },
     "coords": [
       114.253554,
@@ -9494,7 +9496,7 @@
     "characters": [
       "ent_7f6734f51b",
       "ent_82a21d93ae",
-      "ent_8b97e30445"
+      "ent_dd034941ef"
     ],
     "type": "minor",
     "spoiler_level": 1,
@@ -9504,7 +9506,7 @@
     "character_roles": {
       "ent_7f6734f51b": "subject",
       "ent_82a21d93ae": "mentioned",
-      "ent_8b97e30445": "mentioned"
+      "ent_dd034941ef": "mentioned"
     },
     "coords": [
       114.253554,
@@ -9945,7 +9947,8 @@
     "description": "敘述者老師懵然到休息室躺著睡，約一、兩小時後才被娃娃猛烈搖醒，期間不知道瑜小六正在挑戰。",
     "characters": [
       "ent_50c9d96121",
-      "ent_82a21d93ae"
+      "ent_82a21d93ae",
+      "ent_dd034941ef"
     ],
     "type": "minor",
     "spoiler_level": 0,
@@ -9954,7 +9957,8 @@
     "event_id": "bg_event_378",
     "character_roles": {
       "ent_50c9d96121": "mentioned",
-      "ent_82a21d93ae": "mentioned"
+      "ent_82a21d93ae": "mentioned",
+      "ent_dd034941ef": "mentioned"
     },
     "coords": [
       114.257616,
@@ -11285,8 +11289,8 @@
     "title": "第五搜索隊上門查問失蹤老師",
     "description": "兩名第五搜索隊成員奉老賢之命上門查問失蹤多日的攻擊學病者老師，馬姑娘謊稱該老師疑似因驚怕不良人入侵而偷走出大本營。",
     "characters": [
-      "ent_31117c1763",
-      "ent_ac57edddaa"
+      "ent_ac57edddaa",
+      "ent_dd034941ef"
     ],
     "type": "minor",
     "spoiler_level": 1,
@@ -11294,8 +11298,8 @@
     "review_status": "reviewed",
     "event_id": "bg_event_434",
     "character_roles": {
-      "ent_31117c1763": "mentioned",
-      "ent_ac57edddaa": "mentioned"
+      "ent_ac57edddaa": "mentioned",
+      "ent_dd034941ef": "mentioned"
     },
     "coords": [
       114.25343,
@@ -11354,7 +11358,8 @@
     "title": "老賢破門救人",
     "description": "戰鬥期間老賢到訪表示「救人」，連開三槍射傷馬姑娘，再往門柄開槍破門，以PPQ M2警用手槍指住Dr.D。",
     "characters": [
-      "ent_ac57edddaa"
+      "ent_ac57edddaa",
+      "ent_dd034941ef"
     ],
     "type": "minor",
     "spoiler_level": 3,
@@ -11362,7 +11367,8 @@
     "review_status": "reviewed",
     "event_id": "bg_event_437",
     "character_roles": {
-      "ent_ac57edddaa": "subject"
+      "ent_ac57edddaa": "subject",
+      "ent_dd034941ef": "mentioned"
     },
     "coords": [
       114.25343,
@@ -11479,8 +11485,8 @@
     "title": "第五搜索隊上門查訪",
     "description": "兩名第五搜索隊成員奉老賢之命上門，查問失蹤幾日嘅攻擊學病者老師下落，馬姑娘謊稱該老師疑似因驚咗不良人入侵而偷走出大本營。",
     "characters": [
-      "ent_31117c1763",
-      "ent_ac57edddaa"
+      "ent_ac57edddaa",
+      "ent_dd034941ef"
     ],
     "type": "minor",
     "spoiler_level": 1,
@@ -11488,8 +11494,8 @@
     "review_status": "reviewed",
     "event_id": "bg_event_442",
     "character_roles": {
-      "ent_31117c1763": "mentioned",
-      "ent_ac57edddaa": "mentioned"
+      "ent_ac57edddaa": "mentioned",
+      "ent_dd034941ef": "mentioned"
     },
     "coords": [
       114.25343,
@@ -11600,7 +11606,8 @@
     "title": "老賢開槍救人",
     "description": "老賢到訪聲稱救人後連開三槍打傷馬姑娘，再射擊門柄推門入房，以PPQ M2警用手槍指住Dr.D。",
     "characters": [
-      "ent_ac57edddaa"
+      "ent_ac57edddaa",
+      "ent_dd034941ef"
     ],
     "type": "minor",
     "spoiler_level": 3,
@@ -11608,7 +11615,8 @@
     "review_status": "reviewed",
     "event_id": "bg_event_447",
     "character_roles": {
-      "ent_ac57edddaa": "subject"
+      "ent_ac57edddaa": "subject",
+      "ent_dd034941ef": "mentioned"
     },
     "coords": [
       114.25343,
@@ -11725,8 +11733,8 @@
     "title": "第五搜索隊查訪",
     "description": "老賢派第五搜索隊兩名成員上門查問失蹤多日的攻擊學病者老師，馬姑娘編謊稱該老師因驚怕不良人入侵而偷走出大本營。",
     "characters": [
-      "ent_31117c1763",
-      "ent_ac57edddaa"
+      "ent_ac57edddaa",
+      "ent_dd034941ef"
     ],
     "type": "minor",
     "spoiler_level": 1,
@@ -11734,8 +11742,8 @@
     "review_status": "reviewed",
     "event_id": "bg_event_469",
     "character_roles": {
-      "ent_31117c1763": "mentioned",
-      "ent_ac57edddaa": "mentioned"
+      "ent_ac57edddaa": "mentioned",
+      "ent_dd034941ef": "mentioned"
     },
     "coords": [
       114.25343,
@@ -11840,7 +11848,8 @@
     "title": "老賢槍擊馬姑娘",
     "description": "老賢以「救人」為由到訪，連開三槍射傷持菜刀的馬姑娘，再一拐一拐破門以PPQ M2警用手槍指住Dr.D。",
     "characters": [
-      "ent_ac57edddaa"
+      "ent_ac57edddaa",
+      "ent_dd034941ef"
     ],
     "type": "minor",
     "spoiler_level": 3,
@@ -11848,7 +11857,8 @@
     "review_status": "reviewed",
     "event_id": "bg_event_474",
     "character_roles": {
-      "ent_ac57edddaa": "subject"
+      "ent_ac57edddaa": "subject",
+      "ent_dd034941ef": "mentioned"
     },
     "coords": [
       114.25343,
@@ -11990,8 +12000,8 @@
     "title": "第五搜索隊查訪失蹤老師",
     "description": "兩名第五搜索隊成員奉老賢之命上門查問失蹤的攻擊學病者老師，馬姑娘謊稱該老師因驚怕不良人入侵而偷走出大本營。",
     "characters": [
-      "ent_31117c1763",
-      "ent_ac57edddaa"
+      "ent_ac57edddaa",
+      "ent_dd034941ef"
     ],
     "type": "minor",
     "spoiler_level": 2,
@@ -11999,8 +12009,8 @@
     "review_status": "reviewed",
     "event_id": "bg_event_499",
     "character_roles": {
-      "ent_31117c1763": "mentioned",
-      "ent_ac57edddaa": "mentioned"
+      "ent_ac57edddaa": "mentioned",
+      "ent_dd034941ef": "mentioned"
     },
     "coords": [
       114.25343,
@@ -23674,7 +23684,8 @@
     "title": "鐵籠脫困之計",
     "description": "被困鐵籠的敘述者等人以激怒病腦引它開籠，趁它打開籠子的瞬間逃出。",
     "characters": [
-      "ent_05b1ee1378"
+      "ent_05b1ee1378",
+      "ent_dd034941ef"
     ],
     "type": "minor",
     "spoiler_level": 1,
@@ -23682,7 +23693,8 @@
     "review_status": "reviewed",
     "event_id": "bg_event_892",
     "character_roles": {
-      "ent_05b1ee1378": "mentioned"
+      "ent_05b1ee1378": "mentioned",
+      "ent_dd034941ef": "mentioned"
     },
     "coords": [
       114.253349,
@@ -23701,7 +23713,8 @@
     "characters": [
       "ent_5b01a8d7ca",
       "ent_7f6734f51b",
-      "ent_82a21d93ae"
+      "ent_82a21d93ae",
+      "ent_dd034941ef"
     ],
     "type": "minor",
     "spoiler_level": 2,
@@ -23711,7 +23724,8 @@
     "character_roles": {
       "ent_5b01a8d7ca": "subject",
       "ent_7f6734f51b": "mentioned",
-      "ent_82a21d93ae": "mentioned"
+      "ent_82a21d93ae": "mentioned",
+      "ent_dd034941ef": "mentioned"
     },
     "coords": [
       114.254552,
@@ -23728,7 +23742,8 @@
     "title": "燒繩自救反擊",
     "description": "被綑綁的敘述者把手腕伸向鍋下柴火燒斷繩索，隨即奪回十字弓連發兩箭射中夏當胸腹。",
     "characters": [
-      "ent_5b01a8d7ca"
+      "ent_5b01a8d7ca",
+      "ent_dd034941ef"
     ],
     "type": "minor",
     "spoiler_level": 2,
@@ -23736,7 +23751,8 @@
     "review_status": "reviewed",
     "event_id": "bg_event_894",
     "character_roles": {
-      "ent_5b01a8d7ca": "mentioned"
+      "ent_5b01a8d7ca": "mentioned",
+      "ent_dd034941ef": "mentioned"
     },
     "coords": [
       114.254552,
@@ -23755,7 +23771,8 @@
     "characters": [
       "ent_05b1ee1378",
       "ent_7f6734f51b",
-      "ent_82a21d93ae"
+      "ent_82a21d93ae",
+      "ent_dd034941ef"
     ],
     "type": "minor",
     "spoiler_level": 2,
@@ -23765,7 +23782,8 @@
     "character_roles": {
       "ent_05b1ee1378": "mentioned",
       "ent_7f6734f51b": "subject",
-      "ent_82a21d93ae": "subject"
+      "ent_82a21d93ae": "subject",
+      "ent_dd034941ef": "mentioned"
     },
     "coords": [
       114.254552,
@@ -23783,7 +23801,8 @@
     "description": "敘述者拆下豬肉刀狂斬病腦腦部並刺入其天靈蓋，病腦迴光返照再撲向他們時，被娃娃以手槍連環射擊貫穿腦部，終於倒下死亡。",
     "characters": [
       "ent_05b1ee1378",
-      "ent_82a21d93ae"
+      "ent_82a21d93ae",
+      "ent_dd034941ef"
     ],
     "type": "minor",
     "spoiler_level": 3,
@@ -23792,7 +23811,8 @@
     "event_id": "bg_event_896",
     "character_roles": {
       "ent_05b1ee1378": "subject",
-      "ent_82a21d93ae": "mentioned"
+      "ent_82a21d93ae": "mentioned",
+      "ent_dd034941ef": "mentioned"
     },
     "coords": [
       114.254552,

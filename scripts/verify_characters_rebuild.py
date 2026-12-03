@@ -18,13 +18,14 @@
   · `absorbed_as_alias`：個名已經喺凍結檔嘅 aliases → 即「本來就應該合併」；
   · `unexplained`：兩邊都對唔上 → 真正嘅輸入 skew。
 
-⚠️ 殘餘（2026-10-12 第四輪實測）＝ **0 extra ＋ 1 missing**：
-  · `老師`（`ent_40e6666820`）—— 現時輸入產生唔到（真輸入 skew）。
+⚠️ 殘餘（2026-10-16 第五輪實測）＝ **0 extra ＋ 0 missing** —— **id 集合完全相同**。
+⚠️ 但**仍然唔可以 byte-level 重建** —— 327 條之中 326 條逐 byte 一樣，只剩
+`主角` 一條喺 `aliases`／`chapter_refs`／`description` 有差異（凍結版帶有歷史
+enrichment：額外 8 個 legacy alias 同更多章節）。詳見 `c5-*` 報告。
 
-歷史（第三輪，2026-10-11）：曾經係 **4 extra ＋ 1 missing**：
-  · `鳥嘴兄` / `鳥嘴先生` / `鳥嘴弟兄` / `鳥嘴老師` —— 已喺第四輪補 4 條合併
-    決定閉合（根因：上游 `character_definitions` 把「鳥嘴」開成獨立群）。
-  · `老師`（`ent_40e6666820`）—— 仍然係真 skew。
+歷史：
+  · 第四輪（2026-10-12）：4 extra ＋ 1 missing → 0 extra ＋ 1 missing。
+  · 第三輪（2026-10-11）：4 extra ＋ 1 missing。
 
 用法：
     python scripts/verify_characters_rebuild.py
@@ -49,15 +50,17 @@ DECISIONS = REPO / "data" / "private" / "review" / "character-merge-decisions.js
 
 #: 已量測、已解釋嘅殘餘（**唯一真相來源**：`tests/test_characters_full_rebuild.py` 讀呢度）。
 #:
-#: ⚠️ 2026-10-12 第四輪更新：補咗 4 條「鳥嘴」系列合併決定之後，
-#: extra 由 4 條 → **0 條**。原本 4 條嘅根因唔係輸入 skew，而係上游
-#: `manual-resolutions.json` 嘅 `character_definitions`（Phase E v17 FINAL）
-#: 把「鳥嘴」開成獨立互斥群（同「主角」群零交集）→ 重建時變獨立 canonical。
-#: 診斷：`scripts/diagnose_merge_groups.py`（可重跑）。
+#: ⚠️ 2026-10-16 第五輪：殘餘清零 —— **id 集合同凍結檔完全一致**（327 = 327，
+#: `id_hash` 相同）。做法：把「老師／攻擊學老師／攻擊學病者老師」嘅合併由
+#: `manual-resolutions.json` 嘅 `merge_routes`（只有產生器用）搬入
+#: `character-merge-decisions.json`（兩個呼叫者都用）→ 凍結檔終於合併到，
+#: 由 330 變 327。
+#:
+#: 歷史：
+#:   · 第四輪（2026-10-12）：4 extra ＋ 1 missing → 0 extra ＋ 1 missing
+#:   · 第三輪（2026-10-11）：4 extra ＋ 1 missing（其中 3 條係「鳥嘴」系列）
 EXPECTED_EXTRA: dict[str, str] = {}
-EXPECTED_MISSING: dict[str, str] = {
-    "ent_40e6666820": "「老師」—— 現時輸入產生唔到（真輸入 skew；與「鳥嘴」系列無關）",
-}
+EXPECTED_MISSING: dict[str, str] = {}
 
 
 def _id_hash(ids: set[str]) -> str:
@@ -98,6 +101,21 @@ def build_ledger(rebuilt: list[dict[str, Any]], frozen: list[dict[str, Any]]) ->
 
     extra = sorted(r_ids - f_ids, key=lambda i: r_names[i])
     missing = sorted(f_ids - r_ids, key=lambda i: f_names[i])
+
+    # 共同 id 嘅**欄位級**差異（id 集合一致之後，呢個就係剩低嘅真實距離）。
+    r_by_id = {c["id"]: c for c in rebuilt}
+    f_by_id = {c["id"]: c for c in frozen}
+    per_field: dict[str, int] = {}
+    diff_ids: list[str] = []
+    for i in sorted(r_ids & f_ids):
+        a, b = r_by_id[i], f_by_id[i]
+        keys = set(a) | set(b)
+        if any(a.get(k) != b.get(k) for k in keys):
+            diff_ids.append(i)
+            for k in keys:
+                if a.get(k) != b.get(k):
+                    per_field[k] = per_field.get(k, 0) + 1
+
     return {
         "rebuilt_count": len(rebuilt),
         "frozen_count": len(frozen),
@@ -116,6 +134,12 @@ def build_ledger(rebuilt: list[dict[str, Any]], frozen: list[dict[str, Any]]) ->
         "missing": [
             {"id": i, "name": f_names[i], "expected": i in EXPECTED_MISSING} for i in missing
         ],
+        #: 欄位級差異（id 一致時仍然存在嘅內容距離）
+        "field_divergence": {
+            "records_with_any_diff": len(diff_ids),
+            "names": [f_names.get(i) or r_names.get(i) for i in diff_ids],
+            "per_field": dict(sorted(per_field.items(), key=lambda kv: -kv[1])),
+        },
     }
 
 
@@ -160,6 +184,13 @@ def main() -> int:
         exp = "✓ 已記錄" if m["expected"] else "❌ 未記錄"
         print(f"    · {m['name']:10s} {exp}")
 
+    fd = led["field_divergence"]
+    print(f"  欄位級差異（id 相同嘅記錄）：{fd['records_with_any_diff']} 條")
+    for nm in fd["names"]:
+        print(f"    · {nm}")
+    if fd["per_field"]:
+        print(f"    逐欄位：{fd['per_field']}")
+
     unexpected = [e["name"] for e in led["extra"] if not e["expected"]]
     unexpected += [m["name"] for m in led["missing"] if not m["expected"]]
     led["unexpected"] = unexpected
@@ -173,7 +204,12 @@ def main() -> int:
     if args.fail_on_unexpected and unexpected:
         print(f"\n❌ 有未記錄嘅殘餘：{unexpected}", file=sys.stderr)
         return 1
-    print("\n✅ 殘餘全部已記錄（byte-level 重建仍然唔可能 —— 見報告 §已知限制）")
+    fd = led["field_divergence"]
+    print(
+        f"\n✅ id 集合同凍結檔一致（{led['frozen_count']} 條）；"
+        f"只剩 {fd['records_with_any_diff']} 條有欄位級差異"
+        f"（{fd['names'] or '—'}）—— 見報告 §已知限制"
+    )
     return 0
 
 

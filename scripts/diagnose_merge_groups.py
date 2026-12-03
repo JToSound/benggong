@@ -134,6 +134,38 @@ def check_key_captured_by_other_group(groups: dict[str, set[str]]) -> list[dict[
     return problems
 
 
+def dead_definition_groups(
+    groups: dict[str, set[str]], routes: dict[str, set[str]]
+) -> list[str]:
+    """邊啲定義群係**死**嘅（`merge_routes` 改名之後，冇 row 再用嗰個名）。
+
+    ⚠️ 為何要查：`apply_manual_resolutions()` 嘅次序係
+    **merge_routes（第 4 步）→ character_definitions（第 6 步）**。
+    如果一個群嘅 key 本身就喺某個 `merge_routes` 嘅 `from_aliases` 入面，
+    嗰批 row 喺第 4 步已經改名 → 第 6 步嘅定義**永遠搵唔到 row** →
+    **死代碼**（寫嘅人以為分開咗，實際上一行都冇生效）。
+
+    實測（2026-10-16）：26 個群之中只有 **1 個**死 —— `鳥嘴`。
+    副作用：`鳥嘴`／`M（鳥嘴兄）`／`鳥嘴老兄` 等 alias 因此唔會出現喺
+    重建版「主角」（凍結版有，因為佢係舊管線產生）。
+
+    ⚠️ 刻意**唔**用「重排次序」去修（已實測：348 → 294 條，全部併入「老賢」）。
+    """
+    target_for: dict[str, str] = {}
+    for target, sources in routes.items():
+        for s in sources:
+            target_for[s] = target
+    # 定義群嘅 key 喺改名之後仲有冇 row 用？改名係 name → target。
+    dead = []
+    for key in sorted(groups):
+        target = target_for.get(key)
+        # key 自己係某個 merge_routes 嘅來源 → 改名之後變成 target；
+        # 除非 target 就係 key 自己（自我 rename，等於冇改）。
+        if target is not None and target != key:
+            dead.append(key)
+    return dead
+
+
 def attribute_residual(
     residual_names: list[str],
     groups: dict[str, set[str]],
@@ -191,6 +223,8 @@ def diagnose() -> dict[str, Any]:
         "decisions_targets": {k: sorted(v) for k, v in sorted(merges.items())},
         "frozen_count": len(frozen),
         "rebuilt_count": len(rebuilt),
+        #: 邊啲定義群係死代碼（key 喺 merge_routes 被改名 → 定義永遠唔生效）
+        "dead_definition_groups": dead_definition_groups(groups, routes),
         "group_overlaps": check_group_disjoint(groups),
         "key_captured": check_key_captured_by_other_group(groups),
         "residual_names": residual_names,
@@ -238,6 +272,11 @@ def main() -> int:
     print(f"  群鍵被其他群收納（應該 0）：{len(rep['key_captured'])}")
     for k in rep["key_captured"]:
         print(f"    ❌ 「{k['key']}」被「{k['captured_by']}」收納")
+
+    dead = rep["dead_definition_groups"]
+    print(f"  死定義群（key 喺 merge_routes 被改名 → 定義永遠唔生效）：{len(dead)}")
+    for k in dead:
+        print(f"    ⚠️ 「{k}」—— 佢嘅 alias 永遠唔會套用（已記錄，未刪）")
 
     print()
     print(f"  重建殘餘名（重建有、凍結名冇）：{len(rep['residual_names'])}")

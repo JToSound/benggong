@@ -94,6 +94,33 @@ def test_group_structure_is_consistent(report: dict) -> None:
     assert report["all_residual_closable"] is True
 
 
+#: 已知嘅**死定義群**（key 喺 `merge_routes` 被改名 → 定義永遠唔生效）。
+#:
+#: 實測（2026-10-16）：26 個群之中只有 `鳥嘴` 一個死。副作用係
+#: `鳥嘴`／`M（鳥嘴兄）`／`鳥嘴老兄` 等 alias 永遠唔會套用到重建版「主角」。
+#:
+#: ⚠️ 刻意**唔**要求「集合完全等於」—— 咁樣會令「修好佢」變成測試失敗。
+#: 要斷言嘅係「唔可以有**新**嘅死群」。
+KNOWN_DEAD_DEFINITION_GROUPS = {"鳥嘴"}
+
+
+def test_no_new_dead_definition_groups(report: dict) -> None:
+    """⭐ 唔可以出現**新**嘅死定義群。
+
+    死定義群係靜默陷阱：寫嘅人以為自己定義咗一組 alias，實際上一行都冇生效
+    （因為 `merge_routes` 早一步已經把 row 改名）。實測 `鳥嘴` 就係咁
+    → 佢嗰 15 個 alias 從來冇套用過。
+
+    ⚠️ 修好（例如刪走個群）會令集合變空 → 呢個測試仍然通過。
+    """
+    dead = set(report["dead_definition_groups"])
+    unexpected = dead - KNOWN_DEAD_DEFINITION_GROUPS
+    assert unexpected == set(), (
+        f"出現新嘅死定義群：{sorted(unexpected)}"
+        f"（已知：{sorted(KNOWN_DEAD_DEFINITION_GROUPS)}）"
+    )
+
+
 def test_the_four_bird_beak_names_are_recorded_as_merged(report: dict) -> None:
     """⭐ 「鳥嘴」四個名都要有合併決定（唔可以靜默撤回）。
 

@@ -68,7 +68,7 @@
 
 | # | 項 | 影響 | 難度 | 備註 |
 |---|---|---|---|---|
-| 6 | **`characters.json` 可重現性** | 資料 | **高** | ✅ 已緩解（C 項：重跑唔會削減凍結資產）；**byte-level 重建**仍待做（要重建 Phase B → merge 全流程）。⚠️ **2026-10-12 更新**：殘餘由「4＋1」收窄至「**0＋1**」—— 補咗 4 條「鳥嘴」系列合併決定（根因＝上游 `character_definitions` 獨立群，非輸入 skew）。見 `c4-bird-beak-merge-closure.md` |
+| 6 | **`characters.json` 可重現性** | 資料 | **高** | ✅ **2026-10-16 第五輪：id 集合完全一致**（327＝327，`id_hash` 相同；0 extra ＋ 0 missing）。327 條之中 **326 條逐 byte 相同**，只剩 `主角` 一條有欄位級差異（凍結版 alias 較豐富 vs 重建版章節較完整）。根因：`老師` 嘅合併寫喺 `merge_routes`（只有產生器讀），而 `merge_characters.py` 只讀決定檔。見 `c5-narrator-duplicate-closure.md` |
 | 7 | **169 個塌縮座標** | C4 | 中 | 被 `inferred_from` 鎖定 |
 | 13 | ~~**`RC-NOFAKEZOOM-ACCUM`**~~ | C3 | — | ✅ **已修**（見 `rc-nofakezoom-accum.md`） |
 | 14 | ~~**`landuse=residential` 冇渲染**~~ | C3 | — | ✅ **已完成**（見 `c3-residential-areas.md`）。**推翻舊結論**：舊「Z6 只佔 8.99%」無法重現（三種定義都唔同）；實測加 3,388 環入面層，init 增量 **4.3 ms**（冷 zoom 預算 300 ms 嘅 1.4%，風險證偽），視覺差 **2.72%** 畫面。已加 `AREA_KIND_RESIDENTIAL` ＋ 契約測試 ＋ 視覺證據 |
@@ -87,14 +87,20 @@
 
 ## 🎯 建議下一步
 
-**⚠️ 2026-10-12 更新（下列 1–5 已完成，見上方表格）**。真正剩餘：
-1. **`characters.json` byte-level 重建** —— 殘餘已收窄至「0 extra ＋ 1 missing」；
-   剩低係 `老師`（`ent_40e6666820`）真輸入 skew，同上游 `character_definitions`
-   群分裂嘅**治本**修法（見 `c4-bird-beak-merge-closure.md` §8）
-2. **`locations.geojson` 重建帳目**（704 vs 629）—— 同一套「重建帳目」方法
-3. **`老師`／`鳥嘴老師` 關係調查**（用 evidence 章節分佈 + aliases 交集，可程式化）
-4. **D 舊 CSS 遷移階段 2／4／5**（見裁決表）
-5. 低優先清理項（#8–#12）
+**⚠️ 2026-10-16 更新（第五輪之後）**：
+1. **`主角` 一條嘅欄位級差異** —— id 集合已完全一致（327＝327），但 `主角`
+   嘅 `aliases`（凍結 40 vs 重建 33）、`chapter_refs`（110 vs 97）、
+   `description`（122 vs 130 章）唔同。⚠️ 兩邊各有長處（凍結 alias 較豐富、
+   重建章節較完整）→ 需要一個**可重跑嘅判準**（例如「兩邊取聯集」），
+   唔可以揀一邊覆蓋。見 `c5-narrator-duplicate-closure.md` §6.1
+2. **`chapter_refs[:50]` 截斷政策** —— 令凍結／重建唔一致，亦令 event 連結少 7 條
+3. **`timeline.json` 對齊** —— id 命名（`tl_bg_event_` vs `tl_event_`）、
+   `location_id` 連結（產生器出 `null`）
+4. **`chapter-appearances.json` 重算** —— 仍係 323 個角色、含 11 個已合併名、
+   **完全冇** `主角`
+5. **`locations.geojson` 重建帳目**（704 vs 629）—— 同一套「重建帳目」方法
+6. **D 舊 CSS 遷移階段 2／4／5**（見裁決表）
+7. 低優先清理項（#8–#12）
 
 ---
 
