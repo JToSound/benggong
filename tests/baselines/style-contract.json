@@ -115,7 +115,7 @@
      "background-color": "transparent",
      "border-top-width": "0px",
      "border-top-color": "rgb(236, 229, 216)",
-     "overflow": "visible"
+     "overflow": "hidden"
     }
    },
    ".map-legend": {
@@ -287,7 +287,7 @@
      "background-color": "transparent",
      "border-top-width": "0px",
      "border-top-color": "rgb(236, 229, 216)",
-     "overflow": "visible"
+     "overflow": "hidden"
     }
    },
    ".map-legend": {
@@ -459,7 +459,7 @@
      "background-color": "transparent",
      "border-top-width": "0px",
      "border-top-color": "rgb(236, 229, 216)",
-     "overflow": "visible"
+     "overflow": "hidden"
     }
    },
    ".map-legend": {
@@ -631,7 +631,7 @@
      "background-color": "transparent",
      "border-top-width": "0px",
      "border-top-color": "rgb(236, 229, 216)",
-     "overflow": "visible"
+     "overflow": "hidden"
     }
    },
    ".map-legend": {
@@ -803,7 +803,7 @@
      "background-color": "transparent",
      "border-top-width": "0px",
      "border-top-color": "rgb(236, 229, 216)",
-     "overflow": "visible"
+     "overflow": "hidden"
     }
    },
    ".map-legend": {
@@ -975,7 +975,7 @@
      "background-color": "transparent",
      "border-top-width": "0px",
      "border-top-color": "rgb(236, 229, 216)",
-     "overflow": "visible"
+     "overflow": "hidden"
     }
    },
    ".map-legend": {
@@ -1191,7 +1191,7 @@
      "background-color": "transparent",
      "border-top-width": "0px",
      "border-top-color": "rgb(236, 229, 216)",
-     "overflow": "visible"
+     "overflow": "hidden"
     }
    },
    ".map-legend": {
@@ -1219,7 +1219,7 @@
    },
    "#btn-toggle-panel": {
     "rect": {
-     "x": 463,
+     "x": 502,
      "y": 8,
      "w": 44,
      "h": 44
@@ -1363,7 +1363,7 @@
      "background-color": "transparent",
      "border-top-width": "0px",
      "border-top-color": "rgb(31, 26, 20)",
-     "overflow": "visible"
+     "overflow": "hidden"
     }
    },
    ".map-legend": {
@@ -1535,7 +1535,7 @@
      "background-color": "transparent",
      "border-top-width": "0px",
      "border-top-color": "rgb(31, 26, 20)",
-     "overflow": "visible"
+     "overflow": "hidden"
     }
    },
    ".map-legend": {
@@ -1707,7 +1707,7 @@
      "background-color": "transparent",
      "border-top-width": "0px",
      "border-top-color": "rgb(236, 229, 216)",
-     "overflow": "visible"
+     "overflow": "hidden"
     }
    },
    ".map-legend": {
@@ -1879,7 +1879,7 @@
      "background-color": "transparent",
      "border-top-width": "0px",
      "border-top-color": "rgb(236, 229, 216)",
-     "overflow": "visible"
+     "overflow": "hidden"
     }
    },
    ".map-legend": {

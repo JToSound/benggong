@@ -17,6 +17,7 @@
 import { ChronicleView } from "./components/ChronicleView";
 import { exportMapPng } from "./exportMap";
 import { initTheme } from "./theme";
+import { getAmbient } from "./audio";
 import type { AppData } from "./data/loadAllData";
 import { ChapterStrip } from "./components/ChapterStrip";
 import { SvgMap } from "./components/SvgMap";
@@ -301,6 +302,7 @@ export class App {
           <button id="btn-share" type="button" class="nav-btn" title="複製呢一章嘅連結">分享</button>
           <button id="btn-export" type="button" class="nav-btn" title="匯出目前地圖為 PNG">匯出</button>
           <button id="btn-theme" type="button" class="nav-btn" title="切換深色／淺色主題">暗</button>
+          <button id="btn-sound" type="button" class="nav-btn" aria-pressed="false" title="環境音（雨聲／蓋章聲）">靜</button>
           <button id="btn-help" type="button" class="nav-btn" title="鍵盤快捷鍵（?）">?</button>
           <button id="btn-about" type="button" class="nav-btn">關於</button>
           <button id="btn-toggle-panel" type="button" class="nav-btn panel-toggle"
@@ -404,6 +406,12 @@ export class App {
     initTheme(() => {
       /* 套用持久化主題；標籤更新喺 onStateChange() */
     });
+    this.root.querySelector("#btn-sound")?.addEventListener("click", () => {
+      getAmbient().toggle();
+      this.updateSoundButton();
+    });
+    this.updateSoundButton();
+
     this.root.querySelector("#btn-theme")!.addEventListener("click", () => {
       const next = this.store.getState().theme === "dark" ? "light" : "dark";
       this.store.setTheme(next);
@@ -612,6 +620,16 @@ export class App {
     if (chapterChanged) {
       this.chapterStrip.updateSelection();
       if (!first) this.svgMap.flyToChapter(s.chapter);
+      /*
+       * 對外廣播章節變更 —— 由 `main.ts` 接（掃光／蓋章聲）。
+       * 為何用事件而唔直接 import：`App` 唔應該知道音效／動效嘅存在
+       * （避免 `app.ts` 再膨脹，亦令兩者可以獨立停用）。
+       */
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("bg:chapter", { detail: { chapter: s.chapter, first } }),
+        );
+      }
     } else if (zoneChanged && newZone) {
       // 揀 zone 優先：唔應該同時飛去章節（兩個動畫會打架）
       this.svgMap.flyToZone(newZone);
@@ -702,6 +720,16 @@ export class App {
     if (ctx.kind === "location") this.storyPanel.updateForLocation(ctx.locationId);
     else if (ctx.kind === "event") this.storyPanel.updateForEvent(ctx.eventId);
     else this.storyPanel.updateForChapter(s.chapter);
+  }
+
+  /** 聲效掣：文字／aria-pressed 同步（預設「靜」）。 */
+  private updateSoundButton(): void {
+    const btn = this.root.querySelector("#btn-sound");
+    if (!btn) return;
+    const on = getAmbient().isEnabled;
+    btn.textContent = on ? "聲" : "靜";
+    btn.setAttribute("aria-pressed", String(on));
+    btn.setAttribute("title", on ? "關閉環境音" : "開啟環境音（雨聲／蓋章聲）");
   }
 
   private updateThemeButton(theme: "dark" | "light"): void {

@@ -229,3 +229,74 @@ npx vitest run tests/visual-regression.e2e.test.ts tests/visual-contract.e2e.tes
    `legacy-migrated.css` 嘅 `:root`，真正收斂成一套 token。
 2. **章節條虛擬化** —— 198 個 pill 令 Tab 序要穿 198 次；可改 roving tabindex。
 3. **地圖標籤密度** —— 中段 zoom 加 collision culling。
+
+---
+
+## 9. 沉浸層追加（2026-12-03 晚，使用者授權引入 runtime 依賴）
+
+### 9.1 約束變更
+使用者授權：允許 Framer Motion／GSAP／Three.js／Lottie／Tailwind／shadcn，
+並解除「零 runtime 依賴」＋「離線」硬約束。
+**實際只採用 GSAP 3.15.1**；理由與逐項判斷見
+`docs/contracts/constraint-change-2026-12-03.md`（Tailwind／shadcn 屬全站重寫、
+視覺零提升；Lottie 無可授權資產；Three.js 對單塊 shader 係 150 KB 死重）。
+
+### 9.2 新增
+| 項目 | 實作 | 備註 |
+|---|---|---|
+| 入場編排 | `src/choreography.ts`（GSAP timeline） | 頂欄 → 章節條 → 圖鑑 → 圖層／控制項，逐層浮現 |
+| 章節切換 | 掃光 + 落印（GSAP） | 掃光元素**重用**＋120 ms 節流（狀態 03 會連按 197 次 `k`） |
+| 主題切換 | View Transitions API（紙張翻面） | 只喺**使用者切換**時觸發，開機初始化唔觸發 |
+| 編年史 | `animation-timeline: view()` | 捲動驅動、零 JS；`FREEZE` 之下自動靜止 |
+| 墨霧漂移 | 純 CSS 兩層 radial-gradient + `transform` | 見 9.3：WebGL 版本被否決 |
+| 環境音 | `src/audio.ts`（WebAudio 合成） | 雨（帶通白噪）＋ 43/47 Hz 拍頻 ＋ 蓋章「咚」；**預設關**，`#btn-sound` 開；零音檔 |
+| 字體 | Noto Serif TC 400，108 個 unicode-range 切片 | 3.2 MB on disk；實測一次瀏覽只抓 **23 片（~400 KB）** |
+
+### 9.3 ⚠️ WebGL 氣氛層被否決（A/B 實測）
+
+第一版用全屏 WebGL2 canvas 畫域扭曲 fbm 噪聲（~120 行、0 KB、`pointer-events:none`）。
+功能與視覺都正常，但：
+
+```
+tests/map-interaction.e2e.test.ts
+  × 迴歸：輕觸要選中、拖曳要平移
+  TimeoutError: page.click: Timeout 15000ms exceeded.
+    - performing click action      ← 卡死
+```
+
+**A/B 隔離**（同一份程式碼，只改沉浸層開關）：
+
+| 沉浸層 | 結果 |
+|---|---|
+| 全關 | ✅ 通過（67 s） |
+| **只開 WebGL 氣氛層** | ❌ 失敗（61–65 s） |
+
+已試過 `will-change: transform` ＋ `translateZ(0)` ＋ `contain` ＋ 30 fps 限帧，
+**仍然失敗**；而同一情境下低階 `mouse.click` 只需 8 ms、`elementFromPoint`
+命中正確 → 判定為「全屏 canvas 每帧更新 ＋ 已開啟嘅檔案面板」嘅合成代價，
+拖慢 CDP 輸入 ack。
+
+**取代方案**：兩個大範圍 radial-gradient 圖層以 `transform` 慢速漂移
+（`26 s` / `34 s`，`alternate`）→ 由合成器處理、主線程零成本，
+而且 `FREEZE` 嘅 `animation: none` 會令佢靜止 → 截圖確定性唔需要額外鉤子。
+實測：3 秒內畫面有變（有動）＋ 全套視覺基線 0 diff（可重現）。
+
+> 教訓（已寫入 MEMORY #65）：**全屏每帧更新的 canvas 係 e2e 輸入延遲嘅高危項**，
+> 而且靜態截圖睇唔出分別 —— 唔值得用核心 e2e 穩定性去換。
+
+### 9.4 新增守衛／契約調整
+- `tests/reduced-motion.test.ts` 嘅靜態契約（`src/` 只准 `motion.ts` 出現
+  `requestAnimationFrame`）→ 新增 `nextFrame()` helper，`main.ts` 同
+  （已刪嘅）氣氛層一律經佢；契約**冇放寬**。
+- `tests/helpers/visual-shots.ts` 嘅 `shoot()` 加兩個 optional 凍結鉤子
+  （`__atmoFreeze` / `__motionFreeze`）——GSAP 改 inline style，
+  `FREEZE` CSS 停唔到；`__motionFreeze()` 用 `timeScale(9999)` 令進行中嘅
+  tween 即刻完結。
+
+### 9.5 成本
+| 項目 | 之前 | 之後 |
+|---|---|---|
+| JS gzip | 73.6 kB | **103.3 kB**（＋GSAP 23 kB ＋ 音效／編排） |
+| CSS gzip | 15.8 kB | **52.7 kB**（＋36 kB：108 個 `unicode-range` 清單） |
+| 字體 | 0 | 3.2 MB on disk／**~400 kB 實際抓取** |
+| 首次載入（估算） | — | ＋~430 kB（JS 30 ＋ CSS 36 ＋ 字體 400 − 重疊） |

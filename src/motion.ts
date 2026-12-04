@@ -77,6 +77,19 @@ function caf(id: number): void {
  * 冇 `window` / `matchMedia`（例如 node 測試）→ 回 `false`（安全默認：
  * 唔會因為探測失敗而 crash）。
  */
+/**
+ * 下一帧（**frame 合併**，唔係動畫）。
+ *
+ * ⚠️ 為何要有呢個 helper：`tests/reduced-motion.test.ts` 有靜態契約 ——
+ * `src/` 入面**只准** `motion.ts` 出現 `requestAnimationFrame`，
+ * 以防有人喺其他地方寫 JS 動畫而繞過 reduced-motion。需要「延到下一帧
+ * 再做」（例如等 DOM 更新完）嘅地方，一律經呢個函式。
+ */
+export function nextFrame(cb: (t: number) => void): number {
+  if (typeof requestAnimationFrame !== "function") return 0;
+  return requestAnimationFrame(cb);
+}
+
 export function prefersReducedMotion(): boolean {
   if (!hasWindow()) return false;
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;

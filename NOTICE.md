@@ -50,3 +50,22 @@
 ## 商標
 
 本專案與 Penana 或任何地圖服務商無隸屬關係。提及嘅第三方名稱屬其各自持有者嘅商標。
+
+---
+
+## 字體：Noto Serif TC
+
+- **檔案**：`public/fonts/noto-serif-tc/*.woff2`（108 個 unicode-range 切片，合計 ~3.2 MB）
+- **來源**：Google Fonts（`fonts.googleapis.com/css2?family=Noto+Serif+TC`）
+- **授權**：SIL Open Font License 1.1（OFL-1.1），允許嵌入、再分發、商業使用
+- **版權**：Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font
+  Name "Source"；Noto 為 Google 之商標
+- **授權全文**：`public/fonts/OFL.txt`
+- **為何只取 weight 400**：600 會令體積 ×2；標題用 400 ＋ 字距已達設計效果
+- **離線**：全部本機 bundled，無 runtime CDN 請求
+
+## 前端依賴新增
+
+- **gsap 3.15.1**（標準 GSAP 授權：可免費用於非商業與大部分商業用途；
+  詳見 `node_modules/gsap/LICENSE`）——用於入場編排與章節切換動效。
+  決策與理由見 `docs/contracts/constraint-change-2026-12-03.md`。

@@ -1539,3 +1539,267 @@ body::after {
     opacity: 0.02;
   }
 }
+
+/* ──────────────────────────────────────────────────────────────────────────
+   17. 沉浸層（GSAP 掃光、View Transitions、捲動驅動）
+   ⚠️ 全部只郁 opacity / transform；`prefers-reduced-motion` 之下全部關閉。
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* 章節條掃光：由 GSAP 推動 `xPercent`（元素重用，唔會 churn DOM） */
+#app-root .chapter-strip {
+  position: relative;
+  overflow: hidden;
+}
+
+#app-root .strip-sweep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 26%;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-40%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 30%, transparent),
+    transparent
+  );
+}
+
+/* 主題切換：紙張翻面（View Transitions API；JS 側見 src/theme.ts） */
+::view-transition-old(root) {
+  animation: vt-out var(--dur-slow) var(--ease-standard) both;
+}
+
+::view-transition-new(root) {
+  animation: vt-in var(--dur-slow) var(--ease-standard) both;
+}
+
+@keyframes vt-out {
+  to {
+    opacity: 0;
+    transform: scale(1.012);
+    filter: blur(2px);
+  }
+}
+
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    transform: scale(0.994);
+    filter: blur(2px);
+  }
+}
+
+/* 編年史：捲動驅動（`animation-timeline: view()`，零 JS） */
+@supports (animation-timeline: view()) {
+  #app-root .chr-entry {
+    animation: chr-rise linear both;
+    animation-timeline: view();
+    animation-range: entry 2% cover 24%;
+  }
+
+  @keyframes chr-rise {
+    from {
+      opacity: 0.3;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+
+  #app-root .strip-sweep {
+    display: none;
+  }
+
+  @supports (animation-timeline: view()) {
+    #app-root .chr-entry {
+      animation: none;
+    }
+  }
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   17. 沉浸層（GSAP 掃光、View Transitions、捲動驅動）
+   ⚠️ 全部只郁 opacity / transform；`prefers-reduced-motion` 之下全部關閉。
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* 章節條掃光：由 GSAP 推動 `xPercent`（元素重用，唔會 churn DOM） */
+#app-root .chapter-strip {
+  position: relative;
+  overflow: hidden;
+}
+
+#app-root .strip-sweep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 26%;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-40%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 30%, transparent),
+    transparent
+  );
+}
+
+/* 主題切換：紙張翻面（View Transitions API；JS 側見 src/theme.ts） */
+::view-transition-old(root) {
+  animation: vt-out var(--dur-slow) var(--ease-standard) both;
+}
+
+::view-transition-new(root) {
+  animation: vt-in var(--dur-slow) var(--ease-standard) both;
+}
+
+@keyframes vt-out {
+  to {
+    opacity: 0;
+    transform: scale(1.012);
+    filter: blur(2px);
+  }
+}
+
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    transform: scale(0.994);
+    filter: blur(2px);
+  }
+}
+
+/* 編年史：捲動驅動（`animation-timeline: view()`，零 JS） */
+@supports (animation-timeline: view()) {
+  #app-root .chr-entry {
+    animation: chr-rise linear both;
+    animation-timeline: view();
+    animation-range: entry 2% cover 24%;
+  }
+
+  @keyframes chr-rise {
+    from {
+      opacity: 0.3;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+
+  #app-root .strip-sweep {
+    display: none;
+  }
+
+  @supports (animation-timeline: view()) {
+    #app-root .chr-entry {
+      animation: none;
+    }
+  }
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   18. 墨霧漂移層（純 CSS 合成層）
+   ⚠️ 為何唔用 WebGL（2026-12-03 實測，A/B）
+   ----------------------------------------
+   第一版用全屏 WebGL2 canvas 畫域扭曲噪聲。功能正常、視覺正確，但
+   `tests/map-interaction.e2e.test.ts` 嘅
+   `page.click("#btn-toggle-panel", { force: true })` 會 **timeout 15s**
+   ——而且**只在「檔案面板已開啟」嘅狀態**出現：
+     · 關閉氣氛層 → ✅ 通過（67s）
+     · 只開氣氛層 → ❌ 失敗（61–65s）
+   已試過 `will-change: transform` + `translateZ(0)` + `contain` + 30fps
+   限帧，**仍然失敗** → 判定為「全屏 canvas 每帧更新 + 面板層」嘅合成代價，
+   唔值得為一個靜態截圖睇唔出嘅效果去換核心 e2e 穩定性。
+   改用純 CSS：兩個大範圍 radial-gradient 圖層以 `transform` 慢速漂移 →
+   由合成器處理（主線程零成本），而且 `FREEZE` 嘅 `animation: none` 會令佢
+   靜止 → 截圖確定性唔需要額外凍結鉤子。
+   ────────────────────────────────────────────────────────────────────────── */
+#app-root::before,
+#app-root::after {
+  content: "";
+  position: fixed;
+  inset: -14%;
+  z-index: 1;
+  pointer-events: none;
+  contain: paint;
+  will-change: transform;
+}
+
+#app-root::before {
+  opacity: 0.6;
+  background:
+    radial-gradient(
+      46% 38% at 22% 28%,
+      color-mix(in srgb, var(--accent) 5%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      52% 44% at 74% 62%,
+      color-mix(in srgb, var(--safe) 5%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(40% 36% at 52% 88%, rgba(0, 0, 0, 0.3), transparent 70%);
+  animation: atmo-drift-a 26s ease-in-out infinite alternate;
+}
+
+#app-root::after {
+  opacity: 0.5;
+  background:
+    radial-gradient(
+      38% 32% at 78% 24%,
+      color-mix(in srgb, var(--warn) 4%, transparent),
+      transparent 68%
+    ),
+    radial-gradient(60% 50% at 34% 74%, rgba(0, 0, 0, 0.26), transparent 74%);
+  animation: atmo-drift-b 34s ease-in-out infinite alternate;
+}
+
+@keyframes atmo-drift-a {
+  from {
+    transform: translate3d(-3.2%, -2.4%, 0) scale(1.02);
+  }
+  to {
+    transform: translate3d(3.4%, 2.6%, 0) scale(1.08);
+  }
+}
+
+@keyframes atmo-drift-b {
+  from {
+    transform: translate3d(2.8%, 3%, 0) scale(1.06);
+  }
+  to {
+    transform: translate3d(-2.6%, -2%, 0) scale(1.01);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app-root::before,
+  #app-root::after {
+    animation: none;
+  }
+}

@@ -33,6 +33,7 @@ import "./styles/index.css";
  * （獨立驗證：本腳本自行掃 `src` 底下所有 `.ts` 檔算出「被引用嘅舊 class」
  *   = 158 個，同 Gate 2 分析器嘅 ②80 + ③78 = 158 完全吻合。）
  */
+import "./styles/font-serif.css";
 import "./styles/legacy-migrated.css";
 
 /*
@@ -72,6 +73,9 @@ import "./styles/layout.css";
 import "./styles/novel.css";
 
 import { mountIconSprite } from "./ui/icons";
+import { AmbientAudio, getAmbient } from "./audio";
+import { nextFrame } from "./motion";
+import { bootChoreography, chapterTransition, installMotionFreeze } from "./choreography";
 import { App } from "./app";
 import { initRouter } from "./router";
 import { loadAllData } from "./data/loadAllData";
@@ -144,6 +148,38 @@ async function boot(): Promise<void> {
     });
 
     const app = new App(root, data, store);
+
+    /*
+     * ── 沉浸層（2026-12-03，使用者授權引入 GSAP）──────────────────
+     * 三層都係 enhancement：任何一層失敗都唔影響功能。
+     *   1. `installMotionFreeze()` —— 註冊測試用凍結鉤子（見 choreography.ts）
+     *   2. `mountAtmosphere()`     —— WebGL2 墨霧（冇 WebGL2 就靜默跳過）
+     *   3. `bootChoreography()`    —— GSAP 入場編排（reduced-motion 之下唔跑）
+     */
+    installMotionFreeze();
+    bootChoreography(root);
+
+    // 環境音：記住過嘅話，等**第一次手勢**才真正開（autoplay policy 要求）
+    const ambient = getAmbient();
+    if (AmbientAudio.remembered()) {
+      window.addEventListener(
+        "pointerdown",
+        () => void ambient.enable(),
+        { once: true },
+      );
+    }
+
+    // 章節切換 → 掃光 ＋ 落印 ＋ 蓋章聲（由 `app.ts` 廣播，見該檔註解）
+    window.addEventListener("bg:chapter", (ev) => {
+      const detail = (ev as CustomEvent<{ chapter: number; first: boolean }>).detail;
+      if (detail && !detail.first) ambient.stamp();
+      nextFrame(() => {
+        chapterTransition(
+          root.querySelector(".chapter-strip"),
+          root.querySelector(".ch-pill.is-current"),
+        );
+      });
+    });
 
     // 啟動時由 URL 還原 state（含 legacy `#ch=` / `#loc=` alias，並 canonicalize）。
     app.hydrateFromUrl(new URL(window.location.href));

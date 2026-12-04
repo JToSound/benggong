@@ -53,18 +53,39 @@ function apply(theme: Theme): void {
   );
 }
 
-export function setTheme(theme: Theme): void {
-  apply(theme);
-  try {
-    localStorage.setItem(STORAGE_KEY, theme);
-  } catch {
-    /* 存唔到都唔緊要，今次 session 仍然有效 */
+/**
+ * 套用主題。
+ *
+ * @param animate 用 View Transitions API 做「紙張翻面」過場。
+ *   ⚠️ 只喺**使用者切換**時傳 true；開機初始化唔應該有過場
+ *      （否則會同 `bootChoreography()` 嘅入場編排打架）。
+ */
+export function setTheme(theme: Theme, animate = false): void {
+  const commit = (): void => {
+    apply(theme);
+    try {
+      localStorage.setItem(STORAGE_KEY, theme);
+    } catch {
+      /* 存唔到都唔緊要，今次 session 仍然有效 */
+    }
+  };
+
+  const doc = document as Document & {
+    startViewTransition?: (cb: () => void) => unknown;
+  };
+  const reduce =
+    window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+
+  if (animate && !reduce && typeof doc.startViewTransition === "function") {
+    doc.startViewTransition(commit);
+    return;
   }
+  commit();
 }
 
 export function toggleTheme(): Theme {
   const next: Theme = currentTheme() === "dark" ? "light" : "dark";
-  setTheme(next);
+  setTheme(next, true);
   return next;
 }
 

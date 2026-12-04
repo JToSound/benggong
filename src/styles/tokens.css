@@ -177,7 +177,7 @@
     system-ui, -apple-system, "Segoe UI", "PingFang HK", "PingFang TC",
     "Noto Sans CJK HK", "Microsoft JhengHei", "Microsoft YaHei", sans-serif;
   --font-serif:
-    "Songti TC", "Songti SC", "Source Han Serif TC", "Noto Serif CJK TC",
+    "Noto Serif TC", "Songti TC", "Songti SC", "Source Han Serif TC",
     "Noto Serif TC", "PMingLiU", "MingLiU", "SimSun", "Georgia",
     "Times New Roman", serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

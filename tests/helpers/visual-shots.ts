@@ -505,6 +505,22 @@ export async function openShotPage(
  */
 export async function shoot(page: Page): Promise<Buffer> {
   await page.addStyleTag({ content: FREEZE });
+  /*
+   * ⚠️ 2026-12-03：`FREEZE` 只停 CSS 動畫，**停唔到 JS 動畫**
+   * （GSAP 改 inline style、WebGL 用 rAF 每帧重畫）→ 截圖會唔同。
+   * 所以喺截圖前呼叫兩個凍結鉤子：
+   *   · `__atmoFreeze()`   → WebGL 墨霧停在 t=0 並重畫一次
+   *   · `__motionFreeze()` → GSAP globalTimeline 加速到 9999x（進行中嘅即刻完）
+   * 兩者都係 optional（舊 build／reduced-motion 之下唔存在）。
+   */
+  await page.evaluate(() => {
+    const w = window as unknown as {
+      __atmoFreeze?: () => void;
+      __motionFreeze?: () => void;
+    };
+    w.__atmoFreeze?.();
+    w.__motionFreeze?.();
+  });
   await waitStable(page);
   let prev = await page.screenshot({ animations: "disabled" });
   for (let i = 0; i < 25; i++) {
