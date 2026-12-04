@@ -1900,3 +1900,18 @@ body::after {
     display: none;
   }
 }
+
+/*
+ * 深色主題專用：原創墨紙紋（ImageGen 生成，本機 bundled）。
+ * ⚠️ 只喺**非淺色**主題生效 —— 淺色主題維持原本嘅 SVG 噪聲層。
+ * 原因：實測發現淺色主題嘅地圖合成色同 canvas 讀數矛盾（canvas 平均
+ * rgb(180,190,184) 但合成 rgb(76,75,71)），未能在本輪可靠定位；
+ * 為免把未驗證嘅改動寫入基線，淺色路徑保持原狀（見報告 §11）。
+ * ⚠️ 唔用 `mix-blend-mode`（全屏 fixed + blend 會令 e2e 點擊 timeout）。
+ */
+:root:not([data-theme="light"]) body::before {
+  background-image: url("/assets/textures/ink-paper-dark.png");
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0.28;
+}

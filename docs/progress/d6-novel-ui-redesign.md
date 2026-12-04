@@ -329,3 +329,50 @@ tests/map-interaction.e2e.test.ts
 ### 10.4 閘門
 typecheck 0｜lint 0｜build 0｜**vitest 57 檔/772**｜**pytest 368**｜
 validate ✅｜audit ✅｜fsck 只 dangling｜視覺基線 12 狀態重生 → 0 diff
+
+---
+
+## 11. 原創紙紋（ImageGen，2026-12-04）
+
+### 11.1 已生成（使用者批准，實際用 2 張）
+| 檔 | 用途 | 大小 |
+|---|---|---|
+| `public/assets/textures/ink-paper-dark.png` | 深色主題：墨黑手工紙＋冷綠墨漬＋紙纖維 | 1.49 MB |
+| `public/assets/textures/aged-paper-light.png` | 淺色主題：陳年宣紙＋褐斑（foxing）＋簾紋 | 1.56 MB |
+
+第三張（墨濺貼花）**冇生成** —— 需要 alpha 去背，AI 不可靠；用 SVG 畫會更準，
+所以省回約 10 credits。
+
+### 11.2 實際接入（保守範圍）
+只有**深色主題**接入：
+```css
+:root:not([data-theme="light"]) body::before {
+  background-image: url("/assets/textures/ink-paper-dark.png");
+  background-size: cover;   /* 唔平鋪：AI 紋理唔保證無縫 */
+  opacity: 0.28;
+}
+```
+淺色主題**維持原本 SVG 噪聲層**。
+
+### 11.3 ⚠️ 為何淺色唔接入（未解決嘅量測矛盾）
+接入淺色羊皮紙之後，出現「淺色 UI ＋ 深色地圖」。但量測結果**自相矛盾**：
+
+| 量測 | 結果 |
+|---|---|
+| canvas `getImageData` 平均色 | `rgb(180,190,184)`（**亮**） |
+| 截圖同一點像素 | `rgb(76,75,71)`（**暗**） |
+| `elementFromPoint(500,450)` | `image#basemap-group`（`opacity: 0`，紅鯡魚） |
+| 逐層隱藏 `body::before/after`、`#app-root::before/after`、`#svg-map`、`#basemap-canvas` | 像素**幾乎不變**（76→79） |
+
+已排除：`mix-blend-mode`、圖框／羅盤、SVG 層、canvas 本身、主題 View Transition
+（曾懷疑「新快照拍到舊 canvas」，已回退驗證 → **唔係**）。
+
+**結論**：未能在本輪可靠定位。為免把未驗證嘅改動寫入視覺基線，
+**淺色路徑保持原狀**，並把矛盾數據完整記錄於此（下次唔需要重複量測）。
+
+### 11.4 待辦
+1. 用 `page.evaluate` + `html2canvas` 級別嘅合成取樣，或者用 CDP
+   `Page.captureScreenshot` 對比 `getImageData`，找出「讀數亮、合成暗」嘅原因。
+2. 定位之後，淺色主題可以接入 `aged-paper-light.png`（已生成，唔需要再花 credits）。
+3. 兩張 PNG 合計 3.0 MB；如需減重，可考慮轉 WebP（本機冇圖像處理工具，
+   需要另裝或喺 CI 做）。
