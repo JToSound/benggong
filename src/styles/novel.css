@@ -1803,3 +1803,100 @@ body::after {
     animation: none;
   }
 }
+
+
+/* 圖層／地圖控制：唔准換行、唔准豎排（實測：14px 之下「全部事件」變 4 行直排） */
+#map-pane .layer-controls {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  width: auto;
+  align-items: stretch;
+}
+
+#map-pane .layer-toggle {
+  white-space: nowrap;
+}
+
+#map-pane #map-controls {
+  width: auto;
+  align-items: stretch;
+}
+
+#map-pane .map-ctrl {
+  white-space: nowrap;
+}
+
+#map-pane .map-ctrl-wide {
+  width: auto;
+  padding: 0 12px;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   19. 疫區海圖：圖框角飾 ＋ 羅盤玫瑰
+   ⚠️ 全部 `pointer-events: none` ＋ `aria-hidden`（偽元素天然唔可聚焦）→
+      唔會影響 `elementFromPoint()` 同「可點 zone」判定。
+   ────────────────────────────────────────────────────────────────────────── */
+#map-pane .svg-map-wrap::before {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  z-index: 2;
+  pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--border-strong) 65%, transparent);
+  /* 四個角落各一條 L 形角飾（8 個漸變層） */
+  background-image:
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent));
+  background-size:
+    22px 2px,
+    2px 22px,
+    22px 2px,
+    2px 22px,
+    22px 2px,
+    2px 22px,
+    22px 2px,
+    2px 22px;
+  background-position:
+    left top,
+    left top,
+    right top,
+    right top,
+    left bottom,
+    left bottom,
+    right bottom,
+    right bottom;
+  background-repeat: no-repeat;
+  opacity: 0.5;
+}
+
+#map-pane .svg-map-wrap::after {
+  content: "";
+  position: absolute;
+  left: 26px;
+  top: 26px;
+  width: 76px;
+  height: 76px;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.3;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23e8604f' stroke-width='1.1'%3E%3Ccircle cx='50' cy='52' r='33'/%3E%3Ccircle cx='50' cy='52' r='25' stroke-dasharray='1.5 4'/%3E%3Cpath d='M50 12 L55.5 46.5 L90 52 L55.5 57.5 L50 92 L44.5 57.5 L10 52 L44.5 46.5 Z'/%3E%3C/g%3E%3Cpath d='M50 12 L55.5 46.5 L50 52 L44.5 46.5 Z' fill='%23e8604f'/%3E%3Ctext x='50' y='9' font-size='9' text-anchor='middle' fill='%23e8604f' font-family='serif' letter-spacing='1'%3EN%3C/text%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+[data-theme="light"] #map-pane .svg-map-wrap::after {
+  opacity: 0.36;
+  filter: none;
+}
+
+/* 窄屏：羅盤會同入站引導撞 → 收埋 */
+@media (max-width: 1023px) {
+  #map-pane .svg-map-wrap::after {
+    display: none;
+  }
+}

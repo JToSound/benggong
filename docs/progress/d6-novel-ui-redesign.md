@@ -300,3 +300,32 @@ tests/map-interaction.e2e.test.ts
 | CSS gzip | 15.8 kB | **52.7 kB**（＋36 kB：108 個 `unicode-range` 清單） |
 | 字體 | 0 | 3.2 MB on disk／**~400 kB 實際抓取** |
 | 首次載入（估算） | — | ＋~430 kB（JS 30 ＋ CSS 36 ＋ 字體 400 − 重疊） |
+
+---
+
+## 10. 疫區海圖（2026-12-04）
+
+### 10.1 為何改地圖而唔係再改 chrome
+截圖檢視後判斷：UI 外殼（墨色、襯線、印章）已經到位，但**地圖佔畫面 80%，
+仍然係「通用深色地圖」**——平塗深灰、橙路網、標籤散亂。所以本輪把預算放喺地圖。
+
+### 10.2 改動
+| 項目 | 做法 |
+|---|---|
+| 圖框 | `.svg-map-wrap::before`：`inset: 10px` 髮絲內框 ＋ **四角 L 形角飾**（8 個漸變層，`pointer-events: none`） |
+| 羅盤玫瑰 | `.svg-map-wrap::after`：內嵌 SVG（8 角星 ＋ 雙環 ＋ N 標），76px、opacity 0.3；窄屏收埋（會同入站引導撞） |
+| 陸地提亮 | `--bm-land` `#1e2226` → **`#232830`**、`--bm-land-hi` → `#2c323a`（陸地要亮過海，才有「圖」的感覺） |
+| 圖層控制 | 改回**單欄豎排**（`flex-direction: column`）＋ `white-space: nowrap` |
+| 地圖控制 | `#map-controls` / `.map-ctrl-wide` 改 `width: auto` ＋ nowrap |
+
+### 10.3 ⚠️ 實測回歸（已修）
+14px 字級之下：
+- `.layer-controls`（`width: 220px; flex-wrap: wrap`）把 7 個圖層掣擠成 **2 行**；
+- `#map-show-all-events`（容器 44px 寬）令「全部事件」變成 **4 行直排**（實測 44×44）。
+修法：豎排 ＋ `width: auto` ＋ `white-space: nowrap`。
+**教訓**：改字級一定要重跑「控制項幾何」量測（`getBoundingClientRect`），
+唔可以只看截圖順眼。
+
+### 10.4 閘門
+typecheck 0｜lint 0｜build 0｜**vitest 57 檔/772**｜**pytest 368**｜
+validate ✅｜audit ✅｜fsck 只 dangling｜視覺基線 12 狀態重生 → 0 diff

@@ -93,8 +93,8 @@ export const TOKEN_COLORS_DARK: Readonly<Record<string, string>> = {
 
   "--bm-sea-top": "#05080a",
   "--bm-sea-bottom": "#081014",
-  "--bm-land": "#1e2226",
-  "--bm-land-hi": "#272c30",
+  "--bm-land": "#232830",
+  "--bm-land-hi": "#2c323a",
   "--bm-coast": "rgba(130, 190, 180, 0.55)",
   "--bm-coast-glow": "rgba(80, 140, 130, 0.2)",
   "--bm-green": "rgba(30, 58, 44, 0.7)",
