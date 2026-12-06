@@ -581,3 +581,42 @@ typecheck 0｜lint 0｜build 0｜**vitest 57 檔/772**｜**pytest 368**｜
 typecheck 0｜lint 0｜build 0｜**vitest 57 檔/772**｜**pytest 368**｜
 `contrast-audit`（dark＋light）✅｜validate ✅｜audit ✅｜
 視覺基線 12 狀態重生 → 0 diff
+
+---
+
+## 17. 低 zoom 陸地紙紋（2026-12-07）
+
+### 17.1 為何唔可以重用 `drawNoDetailHatch`
+`hatch = usesNoDetailHatch(view.w) = selectTier(viewW) === "detail"` ——
+佢嘅語義係「**此區未有細節資料**」（誠實標記，只在 zoom in 出現）。
+紙紋係**裝飾**，任何 zoom 都應該有。混用會破壞 hatch 嘅語義 →
+所以新增一個獨立圖層。
+
+### 17.2 做法（`BaseGeometryLayer`）
+1. `buildPaperTile()`：128×128，確定性噪聲（`Math.sin` hash），
+   黑白點 + alpha ≤ 12%；
+2. `ctx.createPattern(tile, "repeat")` 只建立一次（`paperPattern` 快取）；
+3. 喺海岸描邊之後、hatch 之前：
+   ```ts
+   ctx.save();
+   ctx.clip(this.landPath);                  // 度空間
+   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);   // 轉 screen space
+   ctx.globalAlpha = 0.55;
+   ctx.fillStyle = this.paperPattern;
+   ctx.fillRect(0, 0, W, H);                 // 只填陸地（clip 生效）
+   ctx.restore();
+   ```
+
+### 17.3 ⚠️ 為何要「度空間 clip + screen-space fill」
+tile 若果喺度空間平鋪，會被 `setTransform` 嘅縮放（Z1 約 6,500 px/度）
+放大到幾百倍 → 變成大色塊而唔係紋理。
+clip 區係 **device space**，所以 `setTransform` 之後 clip 仍然有效 ——
+呢個組合係關鍵。
+
+### 17.4 成本
+`layerCanvas` 有快取（同一 view／level／palette 唔會重畫）→
+紙紋成本只喺 pan／zoom 時出現。**Q1–Q11 效能 zq=0（冇爆預算）。**
+
+### 17.5 閘門
+typecheck 0｜lint 0｜build 0｜**vitest 57 檔/772**｜**pytest 368**｜
+**Q1–Q11 zq=0**｜validate ✅｜audit ✅｜視覺基線 12 狀態重生 → 0 diff

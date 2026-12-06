@@ -169,6 +169,45 @@ function jitterRingPath(pts: Float64Array): { x: number; y: number }[] {
   return out;
 }
 
+/**
+ * 陸地紙紋 tile（128×128，確定性噪聲）。
+ *
+ * 為何要獨立一層而唔用 `drawNoDetailHatch`：
+ *   hatch 嘅語義係「此區**未有細節資料**」（誠實標記），只在 zoom in 出現；
+ *   紙紋係**裝飾**，任何 zoom 都應該有。兩者混用會破壞 hatch 嘅語義。
+ *
+ * 為何要 screen-space：tile 若果喺度空間（degree）平鋪，會被
+ * `ctx.setTransform` 嘅縮放放大到幾百倍 → 變成大色塊而唔係紋理。
+ * 所以 clip 用度空間、fill 用 screen space（見 `draw` 內嘅用法）。
+ *
+ * 為何要確定性：視覺回歸要跨 run 逐像素一致。
+ */
+function buildPaperTile(): HTMLCanvasElement {
+  const S = 128;
+  const c = document.createElement("canvas");
+  c.width = S;
+  c.height = S;
+  const g = c.getContext("2d");
+  if (!g) return c;
+  const img = g.createImageData(S, S);
+  const d = img.data;
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const i = (y * S + x) * 4;
+      const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+      const f = h - Math.floor(h); // [0,1)
+      const v = f < 0.5 ? 0 : 255; // 黑點／白點
+      const a = Math.abs(f - 0.5) * 2; // 0..1
+      d[i] = v;
+      d[i + 1] = v;
+      d[i + 2] = v;
+      d[i + 3] = Math.round(a * a * 30); // 最多 ~12% alpha
+    }
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+
 /** 由圖磚幾何造 8 條道路路徑（按 class 分桶）。 */
 export function buildRoadPathsFrom(roads: RoadRec[]): {
   paths: Array<Path2D | null>;
@@ -378,6 +417,8 @@ export class BaseGeometryLayer {
   private landPath: Path2D | null = null;
   /** 手繪墨線版陸地路徑（抖動過；只用作描邊）。 */
   private landInkPath: Path2D | null = null;
+  /** 陸地紙紋（screen-space pattern，只建立一次）。 */
+  private paperPattern: CanvasPattern | null = null;
   private waterPath: Path2D | null = null;
   private greenPath: Path2D | null = null;
   private indusPath: Path2D | null = null;
@@ -704,6 +745,27 @@ export class BaseGeometryLayer {
       ctx.translate(0.45 / s, -0.35 / s);
       ctx.stroke(ink);
       ctx.restore();
+    }
+
+    /*
+     * ---- 陸地紙紋（裝飾，任何 zoom 都有）----
+     *
+     * ⚠️ clip 用**度空間**（`ctx.clip(landPath)` 用當前 transform），
+     * 但 fill 要 reset 去 **screen space**，否則 128px tile 會被
+     * `setTransform` 嘅縮放放大幾百倍。clip 區係 device space，唔受
+     * 之後嘅 `setTransform` 影響。
+     */
+    if (this.landPath) {
+      this.paperPattern ??= ctx.createPattern(buildPaperTile(), "repeat");
+      if (this.paperPattern) {
+        ctx.save();
+        ctx.clip(this.landPath);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.globalAlpha = 0.55;
+        ctx.fillStyle = this.paperPattern;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
     }
 
     /*
