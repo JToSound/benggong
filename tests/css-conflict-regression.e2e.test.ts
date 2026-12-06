@@ -51,6 +51,18 @@ describe("CSS 衝突回歸守門", () => {
         "`.map-overlay` 係全尺寸容器（inset:0）—— 有 backdrop-filter 會模糊成個地圖",
       ).toBe("none");
       expect(r.overlayFilter, "`.map-overlay` 唔應該有 filter").toBe("none");
+      /*
+       * 🔴 2026-12-07 新增：背景都一定要透明。
+       *
+       * 之前只驗 `backdrop-filter` → 漏咗 `legacy-migrated.css:397` 嘅
+       * `background: rgba(10, 14, 20, 0.7)`（同檔案註解寫「已移除玻璃效果」，
+       * 但只移除 blur、留低背景色）→ 整個地圖被 70% 深藍罩住，一直冇人發現。
+       * 呢條斷言係「同一個事故」嘅另一半，必須一齊守。
+       */
+      expect(
+        r.overlayBg,
+        "`.map-overlay` 係全尺寸容器 —— 背景必須透明，否則會蓋住成個地圖",
+      ).toMatch(/^(transparent|rgba\(\s*0,\s*0,\s*0,\s*0\s*\))$/);
 
       // 圖例面板保留玻璃效果（面積細，唔影響地圖）
       expect(r.legendBackdrop, "`.map-legend` 應該保留 blur（細面板）").toContain("blur");

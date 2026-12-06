@@ -493,3 +493,64 @@ validate ✅｜audit ✅｜fsck 只 dangling｜視覺基線 12 狀態重生 → 
 typecheck 0｜lint 0｜build 0｜**vitest 57 檔/772**｜**pytest 368**｜
 **Q1–Q11 效能 zq=0（冇爆冷 zoom 預算）**｜validate ✅｜audit ✅｜
 視覺基線 12 狀態重生 → 0 diff
+
+---
+
+## 15. ⚠️ 找到「地圖永遠似黑洞」嘅真正原因（2026-12-07）
+
+### 15.1 一句話
+**`.map-overlay` 有一層 `rgba(10, 14, 20, 0.7)` 嘅 70% 深藍罩，蓋住成個地圖。**
+
+### 15.2 為何一直冇人發現
+`legacy-migrated.css:388-397`：
+```css
+.map-overlay {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  pointer-events: none;
+  background: rgba(10, 14, 20, 0.7);   /* ← 就係呢行 */
+}
+```
+而同一個檔案 1707 行同 2279 行嘅註解寫明：
+> 「`.map-overlay { background: var(--glass); backdrop-filter: blur(10px) }` 規則**完全錯誤**…**已移除**。」
+
+—— 但**只移除咗 `backdrop-filter`，背景色留低**。而 `map.css`（V2）將
+`.map-overlay` 定義為 `inset: 0` 嘅全尺寸容器 → 嗰 0.7 就變成「整個地圖被
+70% 深藍蓋住」。
+
+`css-conflict-regression` 一直綠燈，因為佢只驗 `backdrop-filter` 同 `filter`，
+**冇驗背景色**（雖然 `overlayBg` 已經收集咗，但冇 assert）。
+
+### 15.3 診斷過程（為何之前幾輪都搵唔到）
+之前嘅量測出現「canvas 讀數亮、截圖暗」嘅矛盾，我一直以為係量測 bug 或
+合成問題。今次用**逐層隱藏 + 截圖取樣**（唔靠 `elementsFromPoint`，
+因為 `pointer-events: none` 嘅元素會被跳過）：
+
+| 操作 | 截圖 (500,450) |
+|---|---|
+| 原樣 | `78,79,78` |
+| 隱藏 canvas | `77,77,75` |
+| 再隱藏 svg | `78,79,78` |
+| **隱藏 `.map-overlay`** | **`237,230,212`** ✅ |
+| 隱藏 `.svg-map-wrap` | `233,224,202` |
+
+→ 一眼定位。**教訓：`elementsFromPoint()` 會跳過 `pointer-events: none`
+嘅元素，所以「堆疊裏面搵唔到暗層」唔代表冇暗層。**
+
+### 15.4 修正
+1. `novel.css`：`#map-pane .map-overlay { background: transparent }`
+2. **收緊 `css-conflict-regression`**：新增斷言
+   `overlayBg` 必須係 `transparent` / `rgba(0,0,0,0)`
+   （同一個事故嘅另一半，之前漏咗）。
+
+### 15.5 效果
+地圖由「黑洞」變成**暖褐紙陸地 ＋ 深藍海 ＋ 骨白路網 ＋ 可見海岸線**；
+之前加嘅羅盤玫瑰、圖框角飾、手繪海岸線**終於全部睇得見**（之前全被罩住）。
+連帶：之前為「補償太暗」而加嘅多層暗角，已經喺 §14.4 調低。
+
+### 15.6 為何淺色主題之前「深色地圖」
+同一個罩喺淺色主題一樣生效（`rgba(10,14,20,0.7)` 唔跟主題）→
+淺色 UI ＋ 深色地圖。**§11.3 記錄嘅「量測矛盾」其實就係呢個 bug**，
+唔係量測問題。已可作廢。

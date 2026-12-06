@@ -2194,3 +2194,21 @@ body::after {
 #map-pane .svg-map-wrap {
   background: var(--bg-base);
 }
+
+/*
+ * ⚠️ 2026-12-07：`.map-overlay` 必須完全透明 —— 呢個係專案最大嘅視覺 bug。
+ *
+ * `legacy-migrated.css:397` 仍然有 `background: rgba(10, 14, 20, 0.7)`。
+ * 同檔案 1707 / 2279 行嘅註解寫明「已移除玻璃效果」，但**只移除咗
+ * `backdrop-filter`，背景色留低**。而 `.map-overlay` 係 `inset: 0` 嘅全尺寸
+ * 容器 → 整個地圖被一層 **70% 不透明深藍**蓋住。
+ *
+ * 後果（實測）：地圖永遠似「黑洞」，改色盤／加光源／加海岸線都幾乎睇唔出；
+ * 淺色主題之下更變成「淺色 UI ＋ 深色地圖」。
+ *
+ * `css-conflict-regression` 一直綠燈，因為佢只驗 `backdrop-filter`，冇驗背景。
+ * 已同步收緊該測試（見 tests/css-conflict-regression.e2e.test.ts）。
+ */
+#map-pane .map-overlay {
+  background: transparent;
+}
