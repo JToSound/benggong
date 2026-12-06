@@ -154,9 +154,9 @@ body::after {
   background:
     radial-gradient(
       120% 90% at 50% 42%,
-      transparent 38%,
-      rgba(0, 0, 0, 0.34) 78%,
-      rgba(0, 0, 0, 0.62) 100%
+      transparent 46%,
+      rgba(0, 0, 0, 0.2) 82%,
+      rgba(0, 0, 0, 0.4) 100%
     );
 }
 
@@ -1763,7 +1763,7 @@ body::after {
       color-mix(in srgb, var(--safe) 5%, transparent),
       transparent 72%
     ),
-    radial-gradient(40% 36% at 52% 88%, rgba(0, 0, 0, 0.3), transparent 70%);
+    radial-gradient(40% 36% at 52% 88%, rgba(0, 0, 0, 0.14), transparent 70%);
   animation: atmo-drift-a 26s ease-in-out infinite alternate;
 }
 
@@ -1775,7 +1775,7 @@ body::after {
       color-mix(in srgb, var(--warn) 4%, transparent),
       transparent 68%
     ),
-    radial-gradient(60% 50% at 34% 74%, rgba(0, 0, 0, 0.26), transparent 74%);
+    radial-gradient(60% 50% at 34% 74%, rgba(0, 0, 0, 0.12), transparent 74%);
   animation: atmo-drift-b 34s ease-in-out infinite alternate;
 }
 
@@ -1945,7 +1945,7 @@ body::after {
     ),
     radial-gradient(
       70% 60% at 88% 92%,
-      rgba(0, 0, 0, 0.38),
+      rgba(0, 0, 0, 0.2),
       transparent 70%
     );
 }

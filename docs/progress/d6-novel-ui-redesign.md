@@ -459,3 +459,37 @@ validate ✅｜audit ✅｜fsck 只 dangling｜視覺基線 12 狀態重生 → 
 ### 13.5 仍未做
 - 淺色主題未接入 `aged-paper-light.png`（見 §11.3 未解量測矛盾）
 - 地圖未做「手繪海岸線」（需要改 `VectorBasemap` 描邊，屬渲染層工作）
+
+---
+
+## 14. 手繪海岸線（2026-12-07）
+
+### 14.1 做法（`src/map/BaseGeometryLayer.ts`）
+原本海岸只係同一條 `landPath` 描兩次（glow 1.6px + ink 0.7px）—— 機器感。
+改為**三層**，由外到內：
+1. **水彩暈**：`lineWidth: 5/s`、`coastGlow`（極淡）＋ `lineJoin/Cap: round`
+   → 似墨在濕紙上化開；
+2. **抖動墨線**：用新嘅 `landInkPath`（頂點有確定性抖動）；
+3. **重描一筆**：同路徑 `translate(0.45/s, -0.35/s)`、`globalAlpha 0.4`
+   → 似鋼筆描兩次。
+
+### 14.2 抖動幅度為何用「段長比例 + 下限 + 上限」
+- 固定角度（1e-4°）喺 Z1 只有 0.65px（睇唔到），喺 Z6 變 4px（過火）；
+- 按相鄰點距離比例 → 視覺比例尺度不變；
+- 下限 `5e-5°`（低 zoom 都有輕微不規則）、上限 `1.1e-4°`（高 zoom 唔走樣）。
+
+### 14.3 ⚠️ 確定性（視覺回歸）
+抖動量係座標嘅**純函數**（`Math.sin` hash），**唔用 `Math.random()`** ——
+否則每次截圖都唔同，`visual-regression` 會 flaky。
+填色同 `clip()` 仍然用原本 `landPath`（唔改可點範圍）。
+
+### 14.4 連帶修正
+地圖被 **4 層暗角**疊加壓暗（canvas `--bm-vignette` 0.55、`body::after` 0.34–0.62、
+兩層漂移層 0.3/0.26、紙紋 0.28）→ 海岸線讀唔出。已調低：
+`--bm-vignette` 0.55→0.30、全頁暗角 0.34/0.62→0.20/0.40、漂移層暗部 0.3/0.26→0.14/0.12；
+陸地 `#524634`→`#6a5a42`（`#7a684c` hi）。
+
+### 14.5 閘門
+typecheck 0｜lint 0｜build 0｜**vitest 57 檔/772**｜**pytest 368**｜
+**Q1–Q11 效能 zq=0（冇爆冷 zoom 預算）**｜validate ✅｜audit ✅｜
+視覺基線 12 狀態重生 → 0 diff

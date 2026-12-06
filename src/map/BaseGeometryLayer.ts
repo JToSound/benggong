@@ -126,6 +126,49 @@ export function ringToPath(p: Path2D, pts: Float64Array): void {
   p.closePath();
 }
 
+/**
+ * 手繪海岸線：把陸地環嘅頂點做**確定性**抖動，令描邊似鋼筆而唔似機器。
+ *
+ * 為何要「確定性」：視覺回歸要跨 run 逐像素一致 —— 用 `Math.random()`
+ * 會令每次截圖都唔同（MEMORY #37 嘅雜訊底線會爆）。
+ * 所以抖動量係座標嘅純函數（`Math.sin` hash），同一個頂點永遠同一個偏移。
+ *
+ * 為何抖動幅度用「段長比例 + 下限 + 上限」而唔用固定角度：
+ *   · 固定角度（例如 1e-4°）喺 Z1 只有 0.65px（睇唔到），喺 Z6 變 4px（過火）；
+ *   · 按相鄰點距離比例 → 視覺上同一個「筆觸比例」，尺度不變；
+ *   · 加下限（5e-5°）令低 zoom 都見到輕微不規則，加上限（1.1e-4°）防止高 zoom 走樣。
+ *
+ * ⚠️ 只影響**描邊**；填色同 `clip()` 仍然用原本嘅 `landPath`（避免改變可點範圍）。
+ */
+function jitterRingPath(pts: Float64Array): { x: number; y: number }[] {
+  const n = pts.length >> 1;
+  if (n < 3) return [];
+  let cx = 0;
+  let cy = 0;
+  for (let i = 0; i < n; i++) {
+    cx += pts[i * 2];
+    cy += pts[i * 2 + 1];
+  }
+  cx /= n;
+  cy /= n;
+  const out: { x: number; y: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    const x = pts[i * 2];
+    const y = pts[i * 2 + 1];
+    const px = pts[((i - 1 + n) % n) * 2];
+    const py = pts[((i - 1 + n) % n) * 2 + 1];
+    const seg = Math.hypot(x - px, y - py);
+    const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+    const f = (h - Math.floor(h)) * 2 - 1; // [-1, 1)
+    const amp = Math.min(Math.max(seg * 0.14, 5e-5), 1.1e-4);
+    const nx = x - cx;
+    const ny = y - cy;
+    const len = Math.hypot(nx, ny) || 1;
+    out.push({ x: x + (nx / len) * f * amp, y: y + (ny / len) * f * amp });
+  }
+  return out;
+}
+
 /** 由圖磚幾何造 8 條道路路徑（按 class 分桶）。 */
 export function buildRoadPathsFrom(roads: RoadRec[]): {
   paths: Array<Path2D | null>;
@@ -333,6 +376,8 @@ export function centroidsOf(bld: Array<{ pts: Float64Array }>): Float64Array {
 export class BaseGeometryLayer {
   // ---- 全域圖層（常駐） ----
   private landPath: Path2D | null = null;
+  /** 手繪墨線版陸地路徑（抖動過；只用作描邊）。 */
+  private landInkPath: Path2D | null = null;
   private waterPath: Path2D | null = null;
   private greenPath: Path2D | null = null;
   private indusPath: Path2D | null = null;
@@ -360,8 +405,18 @@ export class BaseGeometryLayer {
 
   setLand(rings: Float64Array[]): void {
     const p = new Path2D();
-    for (const r of rings) ringToPath(p, r);
+    const ink = new Path2D();
+    for (const r of rings) {
+      ringToPath(p, r);
+      const j = jitterRingPath(r);
+      if (j.length > 0) {
+        ink.moveTo(j[0].x, j[0].y);
+        for (let i = 1; i < j.length; i++) ink.lineTo(j[i].x, j[i].y);
+        ink.closePath();
+      }
+    }
     this.landPath = p;
+    this.landInkPath = ink;
   }
 
   setWater(rings: Float64Array[]): void {
@@ -625,12 +680,30 @@ export class BaseGeometryLayer {
       lg.addColorStop(1, palette.land);
       ctx.fillStyle = lg;
       ctx.fill(this.landPath, "evenodd");
-      ctx.lineWidth = 1.6 / s;
+      /*
+       * 手繪海岸線（2026-12-07）—— 三層，由外到內：
+       *   ① 水彩暈：寬（5px）、極淡 → 似墨在濕紙上化開；
+       *   ② 抖動墨線：用 `landInkPath`（頂點有確定性抖動）→ 似鋼筆；
+       *   ③ 重描一筆：同路徑微偏移 0.4px、半透明 → 似手繪「描兩次」。
+       * ⚠️ 只描邊；填色／`clip()` 仍然用原路徑。
+       */
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.lineWidth = 5 / s;
       ctx.strokeStyle = palette.coastGlow;
       ctx.stroke(this.landPath);
-      ctx.lineWidth = 0.7 / s;
+
+      const ink = this.landInkPath ?? this.landPath;
+      ctx.lineWidth = 0.85 / s;
       ctx.strokeStyle = palette.coast;
-      ctx.stroke(this.landPath);
+      ctx.stroke(ink);
+
+      ctx.save();
+      ctx.globalAlpha = 0.4;
+      ctx.lineWidth = 0.45 / s;
+      ctx.translate(0.45 / s, -0.35 / s);
+      ctx.stroke(ink);
+      ctx.restore();
     }
 
     /*
@@ -808,6 +881,7 @@ export class BaseGeometryLayer {
   /** 清空所有快取（`VectorBasemap.destroy()` 用）。 */
   dispose(): void {
     this.landPath = null;
+    this.landInkPath = null;
     this.waterPath = null;
     this.greenPath = null;
     this.indusPath = null;
