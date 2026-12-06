@@ -554,3 +554,30 @@ typecheck 0｜lint 0｜build 0｜**vitest 57 檔/772**｜**pytest 368**｜
 同一個罩喺淺色主題一樣生效（`rgba(10,14,20,0.7)` 唔跟主題）→
 淺色 UI ＋ 深色地圖。**§11.3 記錄嘅「量測矛盾」其實就係呢個 bug**，
 唔係量測問題。已可作廢。
+
+---
+
+## 16. 淺色主題接入羊皮紙紋理（2026-12-07）
+
+### 16.1 為何之前接唔到
+§11.3 記錄嘅「量測矛盾」（canvas 讀數亮、截圖暗）**其實就係 §15 嗰層
+`.map-overlay` 70% 深藍罩**，唔係量測問題。罩修好之後 blocker 自動解除。
+
+### 16.2 改動（3 行）
+```css
+[data-theme="light"] body::before {
+  background-image: url("/assets/textures/aged-paper-light.png");
+  background-size: cover;
+  opacity: 0.35;
+}
+```
+`0.35` 係實測取捨：夠見到 foxing 斑同簾紋，又唔會洗淡地圖嘅陸／海對比。
+
+### 16.3 結果
+淺色主題＝**陳年宣紙地圖**：奶白陸地、淡藍灰海、褐墨路網、可見海岸線、
+襯線字。深色主題維持「燈下舊紙」。
+
+### 16.4 閘門
+typecheck 0｜lint 0｜build 0｜**vitest 57 檔/772**｜**pytest 368**｜
+`contrast-audit`（dark＋light）✅｜validate ✅｜audit ✅｜
+視覺基線 12 狀態重生 → 0 diff
