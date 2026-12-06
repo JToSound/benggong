@@ -42,39 +42,39 @@
   --bg-dark: var(--bg-base);
   --bg-mid: var(--bg-surface);
   --bg-light: var(--bg-elevated);
-  --bg-elevated: #15181b;
-  --bg-hover: #1f2327;
+  --bg-elevated: #221c14;
+  --bg-hover: #2b2318;
 
   /* 文字（舊名） */
   --fg-primary: var(--text-primary);
   --fg-secondary: var(--text-secondary);
   --fg-muted: var(--text-muted);
-  --fg-faint: #5f594f;
+  --fg-faint: #6b6152;
 
   /* 強調（舊名）—— 全部收斂到「硃砂 / 苔綠 / 赭石 / 瘀紫 / 灰燼」 */
-  --accent-red: #c0392b;
-  --accent-orange: #b08a52;
+  --accent-red: #b23a2e;
+  --accent-orange: #b08a3e;
   --accent-yellow: #c9a44a;
-  --accent-green: #6f9a5f;
-  --accent-blue: #7d8f9c;
-  --accent-purple: #7a5c8f;
-  --accent-teal: #6f9a8f;
+  --accent-green: #7a8f5a;
+  --accent-blue: #8a8072;
+  --accent-purple: #7a5c7a;
+  --accent-teal: #7a8f7a;
 
   /* 邊框（舊名；值跟新主題，令舊元件同 V2 元件同一套線） */
-  --border: #24211d;
-  --border-strong: #3a352e;
-  --border-subtle: #1b1916;
+  --border: #342b1e;
+  --border-strong: #4d4029;
+  --border-subtle: #2a2318;
 
   /* HUD（舊名）—— 由霓虹青改為燭金，唔再係 cyber 觀感 */
   --hud-cyan: #e8c07a;
   --hud-cyan-dim: rgba(232, 192, 122, 0.32);
   --hud-cyan-faint: rgba(232, 192, 122, 0.1);
-  --hud-amber: #b08a52;
-  --hud-danger: #c0392b;
-  --hud-safe: #6f9a5f;
-  --hud-violet: #7a5c8f;
-  --hairline: rgba(160, 140, 110, 0.18);
-  --hairline-strong: rgba(160, 140, 110, 0.34);
+  --hud-amber: #b08a3e;
+  --hud-danger: #b23a2e;
+  --hud-safe: #7a8f5a;
+  --hud-violet: #7a5c7a;
+  --hairline: rgba(190, 160, 110, 0.2);
+  --hairline-strong: rgba(190, 160, 110, 0.36);
 
   /* 字級：拉回 V2 階梯（舊檔把 --fs-xs 壓到 11px，低於 12px 硬下限） */
   --fs-xs: 13px;
@@ -1809,8 +1809,12 @@ body::after {
 #map-pane .layer-controls {
   flex-direction: column;
   flex-wrap: nowrap;
-  width: auto;
-  align-items: stretch;
+  /*
+   * ⚠️ 唔可以用 `align-items: stretch` + `width: auto`（2026-12-07 實測）：
+   * 兩者互相依賴 → 容器塌成 74px，按鈕被壓到 56px，「倖存區」被裁字。
+   */
+  width: max-content;
+  align-items: flex-start;
 }
 
 #map-pane .layer-toggle {
@@ -2023,4 +2027,170 @@ body::after {
 
 #map-pane .onboarding-card {
   max-width: min(680px, calc(100% - 2 * var(--sp-3)));
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   21. 古籍地圖（方向 A，2026-12-07）
+   ──────────────────────────────────────────────────────────────────────────
+   原則：**紙上墨線**，唔係「深色玻璃面板」。
+     · 面板＝紙（暖底 ＋ 髮絲邊 ＋ 內光），唔浮起（去 box-shadow）
+     · 控制項＝印上去的細字（無底、無圓角、無 blur）
+     · 分隔＝墨線（1px 暖褐），唔用「卡片」
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* 頂欄：紙邊，唔再係「工具列」 */
+#app-root #topbar {
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-strong);
+  box-shadow: none;
+}
+
+#app-root .brand h1 {
+  text-shadow: none;
+}
+
+/* 章節條：紙面 + 墨線刻度 */
+#app-root .chapter-strip {
+  background: var(--bg-base);
+  border-bottom: 1px solid var(--border-strong);
+}
+
+#app-root .chapter-strip::after {
+  opacity: 0.35;
+}
+
+#app-root .ch-pill {
+  border-bottom: 1px solid transparent;
+}
+
+#app-root .ch-pill.is-current,
+#app-root .ch-pill.active {
+  background: var(--accent);
+  color: var(--text-inverse);
+  box-shadow: none;
+}
+
+/* 面板＝紙 */
+#app-root .pane-story {
+  background: var(--bg-surface);
+  border-left: 1px solid var(--border-strong);
+  box-shadow: none;
+}
+
+#app-root .zd {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: none;
+}
+
+/* 圖鑑＝紙卡（去 glass） */
+#map-pane #map-legend {
+  background: var(--glass-solid);
+  border: 1px solid var(--border-strong);
+  box-shadow: none;
+}
+
+/* 控制項：無底、無框，只留字（似印在紙上） */
+#map-pane .layer-toggle,
+#map-pane .map-ctrl,
+#map-pane .legend-lang-btn {
+  background: transparent;
+  border-color: transparent;
+  /*
+   * ⚠️ 唔可以寫 `box-shadow: none`（2026-12-07 實測）
+   * ------------------------------------------------
+   * focus ring 係用 `box-shadow: inset 0 0 0 2px` 畫（見 mobile.css §2 —— 因為
+   * `clip-path` 會剪走 `outline`）。呢條規則嘅特異度（1,1,0）高過
+   * `.legend-lang-btn:focus-visible`（0,2,0）→ 會**靜默殺掉 focus ring**。
+   * 實測：`a11y-keyboard` 報「#legend-lang-btn focus 之後完全冇像素變化」。
+   */
+}
+
+#map-pane .layer-toggle:hover,
+#map-pane .map-ctrl:hover,
+#map-pane .legend-lang-btn:hover {
+  border-color: var(--border-strong);
+  background: transparent;
+}
+
+#map-pane .layer-toggle[aria-pressed="true"] {
+  background: transparent;
+  border-color: transparent;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* 搜尋／模態＝紙 */
+#search-overlay .search-panel,
+#app-root .modal-content {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: none;
+}
+
+#app-root .bg-error-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-left: 2px solid var(--danger);
+  box-shadow: none;
+}
+
+/* 按鈕：印記式（無底、髮絲框） */
+#app-root .nav-btn,
+#app-root .zd-action,
+#map-pane .onboarding-action {
+  background: transparent;
+  border: 1px solid transparent;
+}
+
+#app-root .nav-btn:hover,
+#app-root .zd-action:hover,
+#map-pane .onboarding-action:hover {
+  border-color: var(--border-strong);
+  background: transparent;
+  color: var(--text-primary);
+}
+
+#app-root .nav-btn[aria-pressed="true"],
+#app-root .nav-btn[aria-expanded="true"] {
+  background: transparent;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* 入站橫幅：紙條 */
+#map-pane .onboarding-card {
+  background: var(--glass-solid);
+  border: 1px solid var(--border-strong);
+  border-left: 2px solid var(--accent);
+  box-shadow: none;
+}
+
+/* 古籍地圖：補回橋接層缺嘅舊名（值必須同 tokens.css 一致） */
+:root {
+  --glass: rgba(26, 22, 16, 0.9);
+  --glass-solid: rgba(26, 22, 16, 0.98);
+}
+
+[data-theme="light"] {
+  --glass: rgba(246, 238, 218, 0.9);
+  --glass-solid: rgba(251, 245, 230, 0.98);
+}
+
+/* 古籍地圖收尾：面板頂部空帶（桌面唔需要 drag handle 嘅高度）＋ 地圖明度 */
+@media (min-width: 1024px) {
+  #app-root .pane-story .sheet-handle {
+    display: none;
+  }
+
+  #app-root .pane-story .sheet-title {
+    margin-top: 0;
+    padding-top: var(--sp-1);
+  }
+}
+
+/* 地圖再提亮少少（zoom out 時陸地要睇得清） */
+#map-pane .svg-map-wrap {
+  background: var(--bg-base);
 }
