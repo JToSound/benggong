@@ -1915,3 +1915,112 @@ body::after {
   background-repeat: no-repeat;
   opacity: 0.28;
 }
+
+/* ──────────────────────────────────────────────────────────────────────────
+   20. 光影與尺度（2026-12-07）
+   ──────────────────────────────────────────────────────────────────────────
+   診斷：之前整個介面「同一明度」——深色疊深色，冇光源、冇前後關係，
+   所以睇落「平」同「冇質感」。呢一段做三件事：
+     1. 地圖加**光源**（左上暖燈）＋**投影**（右下冷暗）→ 有深度；
+     2. 放大**標題尺度**（原本 18px 太保守，似工具列唔似書名）；
+     3. 減輕外框重量（角飾由 0.5 → 0.32，唔再似 HUD）。
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* 地圖光源：左上暖燈 + 右下冷暗（只郁 paint，唔郁 layout） */
+#map-pane::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      62% 48% at 20% 14%,
+      rgba(255, 214, 150, 0.11),
+      transparent 62%
+    ),
+    radial-gradient(
+      70% 60% at 88% 92%,
+      rgba(0, 0, 0, 0.38),
+      transparent 70%
+    );
+}
+
+[data-theme="light"] #map-pane::after {
+  background:
+    radial-gradient(
+      62% 48% at 20% 14%,
+      rgba(255, 244, 214, 0.35),
+      transparent 62%
+    ),
+    radial-gradient(
+      70% 60% at 88% 92%,
+      rgba(96, 72, 40, 0.14),
+      transparent 70%
+    );
+}
+
+/* 角飾減重 */
+#map-pane .svg-map-wrap::before {
+  opacity: 0.32;
+}
+
+/* 標題尺度：由「工具列」拉到「書名」 */
+#app-root .brand h1 {
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+}
+
+#app-root .zd-name {
+  font-size: 30px;
+  letter-spacing: 0.01em;
+}
+
+#app-root .zd-text {
+  font-size: 15px;
+  line-height: 1.85;
+}
+
+#app-root .story-summary p {
+  font-size: 15px;
+  line-height: 1.85;
+}
+
+#app-root .chronicle-head h2 {
+  font-size: 28px;
+}
+
+/* 頂欄：去掉多餘重量，只留一條髮絲線 */
+#app-root #topbar {
+  box-shadow: none;
+  background: var(--bg-base);
+}
+
+/* 面板：紙邊內光（令佢似一張放上枱嘅紙，唔係一塊深色玻璃） */
+#app-root .pane-story {
+  box-shadow:
+    inset 1px 0 0 rgba(255, 246, 230, 0.05),
+    -18px 0 48px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="light"] #app-root .pane-story {
+  box-shadow:
+    inset 1px 0 0 rgba(120, 96, 60, 0.1),
+    -14px 0 36px rgba(96, 72, 40, 0.14);
+}
+
+/*
+ * 入站橫幅：面板開啟時要讓開（實測：1440px 之下橫幅右端被 380px 面板壓住，
+ * 睇落似「文字被切斷」）。做法同 `layout.css` 嘅 `#map-controls` 一致 ——
+ * 用同一個 `--story-pane-w`，唔另開第二份尺寸來源。
+ */
+.workspace.is-pane-open #map-pane .onboarding-card {
+  right: calc(
+    var(--story-pane-w) + var(--sp-3) + var(--safe-right)
+  );
+}
+
+#map-pane .onboarding-card {
+  max-width: min(680px, calc(100% - 2 * var(--sp-3)));
+}

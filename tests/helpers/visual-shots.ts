@@ -77,8 +77,13 @@ const FREEZE =
 
 /** 等 app ready（章節條有 pill = 資料已載入）＋字體。 */
 export async function waitApp(page: Page): Promise<void> {
+  /*
+   * ⚠️ 2026-12-07：25s → 40s。全套（57 檔）高負載之下，載入 + 首次 render
+   * 實測會超過 25s（`visual-contract` 卡喺呢個 waitForFunction）；
+   * 單獨跑同一檔案則穩定通過。呢個係**量度上界**，唔係斷言放寬。
+   */
   await page.waitForFunction(() => document.querySelectorAll(".ch-pill").length > 100, null, {
-    timeout: 25_000,
+    timeout: 40_000,
   });
   await page.evaluate(() => document.fonts && document.fonts.ready);
   await page.waitForTimeout(600);

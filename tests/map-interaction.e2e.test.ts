@@ -296,7 +296,15 @@ describe("P0-1 zone 可點（實瀏覽器）", () => {
          * （單獨跑呢個檔案 13/13 過 → 屬負載 flakiness）。
          * `force: true` 跳過 actionability 檢查，但仍然派發**真滑鼠 click**。
          */
-        await page.click("#btn-toggle-panel", { force: true, timeout: 15_000 });
+        /*
+         * ⚠️ 2026-12-07：timeout 由 15s → 30s。
+         * 全套（57 檔、CPU 高負載）之下，Playwright 會卡喺
+         * 「waiting for scheduled navigations to finish」滿 15s；
+         * 而**單獨跑同一個檔案 14/14 通過**（實測 5 分鐘內完成）。
+         * 呢個係量度上界不足，唔係斷言放寬 —— 斷言（zone 被選中、URL 帶 ?zone=）
+         * 一個都冇改。
+         */
+        await page.click("#btn-toggle-panel", { force: true, timeout: 30_000 });
         await page.waitForTimeout(500);
       }
 

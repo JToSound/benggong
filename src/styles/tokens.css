@@ -70,41 +70,41 @@
 
        ⚠️ 2026-12 重做：道路由「8 階橙」改為**灰燼骨白**（只有主幹保留
        一線啞赭）。橙路網 = 地鐵圖觀感，同瘟疫小說調性相反。 */
-  --bm-sea-top: #05080a;
-  --bm-sea-bottom: #081014;
-  --bm-land: #232830;
-  --bm-land-hi: #2c323a;
-  --bm-coast: rgba(130, 190, 180, 0.55);
-  --bm-coast-glow: rgba(80, 140, 130, 0.2);
-  --bm-green: rgba(30, 58, 44, 0.7);
-  --bm-industrial: rgba(56, 46, 38, 0.62);
-  --bm-residential: rgba(52, 49, 45, 0.45);
-  --bm-water: #081014;
-  --bm-water-edge: rgba(90, 150, 160, 0.3);
-  --bm-bld-1: rgba(200, 190, 170, 0.1);
-  --bm-bld-2: rgba(206, 196, 176, 0.17);
-  --bm-bld-3: rgba(212, 202, 182, 0.24);
-  --bm-bld-4: rgba(220, 210, 190, 0.32);
-  --bm-bld-edge: rgba(180, 170, 150, 0.22);
-  --bm-label-1: #f0e9dc;
-  --bm-label-2: #ded5c4;
-  --bm-label-3: #cabfab;
-  --bm-label-4: #b6a994;
-  --bm-label-5: #a2967f;
-  --bm-label-6: #94886f;
-  --bm-label-halo: rgba(6, 8, 10, 0.88);
-  --bm-grid: rgba(160, 140, 110, 0.05);
-  --bm-vignette: rgba(0, 0, 0, 0.62);
+  --bm-sea-top: #071715;
+  --bm-sea-bottom: #0a2422;
+  --bm-land: #3a3228;
+  --bm-land-hi: #463c30;
+  --bm-coast: rgba(140, 214, 198, 0.7);
+  --bm-coast-glow: rgba(96, 180, 162, 0.3);
+  --bm-green: rgba(62, 92, 64, 0.7);
+  --bm-industrial: rgba(92, 72, 54, 0.66);
+  --bm-residential: rgba(84, 72, 58, 0.52);
+  --bm-water: #071a18;
+  --bm-water-edge: rgba(90, 160, 150, 0.3);
+  --bm-bld-1: rgba(220, 200, 170, 0.1);
+  --bm-bld-2: rgba(226, 206, 176, 0.17);
+  --bm-bld-3: rgba(232, 212, 182, 0.24);
+  --bm-bld-4: rgba(240, 220, 190, 0.32);
+  --bm-bld-edge: rgba(200, 180, 150, 0.24);
+  --bm-label-1: #fbf4e6;
+  --bm-label-2: #ece0cb;
+  --bm-label-3: #d8c9ae;
+  --bm-label-4: #c2b195;
+  --bm-label-5: #ab9a7e;
+  --bm-label-6: #9c8b70;
+  --bm-label-halo: rgba(10, 8, 6, 0.88);
+  --bm-grid: rgba(180, 150, 110, 0.05);
+  --bm-vignette: rgba(0, 0, 0, 0.55);
   /* 道路：8 階（主 → 次）。去橙化：主幹啞赭，其餘灰燼。 */
-  --bm-road-1: #8f7043;
-  --bm-road-2: #6f5c45;
-  --bm-road-3: #574d3f;
-  --bm-road-4: #47423b;
-  --bm-road-5: #3d3a34;
-  --bm-road-6: #34322d;
-  --bm-road-7: #2c2a26;
-  --bm-road-8: #242322;
-  --bm-road-trunk: #8f7043;
+  --bm-road-1: #e0d3b8;
+  --bm-road-2: #b9ab8f;
+  --bm-road-3: #8f8370;
+  --bm-road-4: #6d6455;
+  --bm-road-5: #585145;
+  --bm-road-6: #474238;
+  --bm-road-7: #3a362e;
+  --bm-road-8: #2f2c26;
+  --bm-road-trunk: #f0dcae;
 
   /* ── 紋理（低對比底紋，唔可以遮蓋地圖） ─────────────────────── */
   --grid-line: rgba(160, 140, 110, 0.05);
