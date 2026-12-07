@@ -162,6 +162,17 @@ function tierSpanOf(t: RasterTier): number {
  * ⚠️ 兩點嘅話冇足夠資訊做平滑（只有直線），所以直接畫 `L`。
  *    實測好多路線只有兩三個有效頂點，唔可以當成 bug。
  */
+/**
+ * 路線只畫「最近 N 章」嘅段落（2026-12-07）。
+ *
+ * 為何需要：實測 ch120 同時畫 3 條路線嘅**完整歷史** → 視覺密度過高
+ * （用戶報「眼花撩亂」）。呢個係「畫幾多歷史」嘅問題，唔係「點畫」。
+ *
+ * 40 章 ≈ 全書 20%：夠表達「近期去過邊」，又唔會令畫面變成蜘蛛網。
+ * 與 R2 時間漸變一致 —— 只係推到邏輯終點（更舊嘅唔止變淡，而係唔畫）。
+ */
+const ROUTE_WINDOW_CHAPTERS = 40;
+
 function smoothPath(pts: Array<{ x: number; y: number }>): string {
   if (pts.length < 2) return "";
   if (pts.length === 2) {
@@ -2618,9 +2629,14 @@ export class SvgMap {
        * 每一個頂點（唔似一般 B-spline 會偏離控制點），適合表達
        * 「角色經過呢啲地方」。
        */
+      const chsAll = route.properties.chapters || [];
+      const windowStart = cur - ROUTE_WINDOW_CHAPTERS;
       const runs: Array<Array<{ x: number; y: number }>> = [];
       let run: Array<{ x: number; y: number }> = [];
       for (let i = 0; i < coords.length - 1; i++) {
+        // 「最近 N 章」窗口：太舊嘅段落唔畫（章節序列遞增，所以 continue 就夠）
+        const cNext = chsAll[i + 1];
+        if (typeof cNext === "number" && cNext < windowStart) continue;
         const a = wps[i]?.location_id;
         const b = wps[i + 1]?.location_id;
         if (!a || !b || fictionalById.get(a) !== false || fictionalById.get(b) !== false) {
@@ -2684,6 +2700,8 @@ export class SvgMap {
       const branchSegs: string[] = [];
       const currentSegs: string[] = [];
       for (let i = 0; i < coords.length - 1; i++) {
+        const cNextO = chs[i + 1];
+        if (typeof cNextO === "number" && cNextO < windowStart) continue;
         const aId = wpsAll[i]?.location_id;
         const bId = wpsAll[i + 1]?.location_id;
         if (!aId || !bId) continue;
