@@ -2439,6 +2439,44 @@ export class SvgMap {
           zm.pattern === "hatch" ? 0.0028 : 0.0055,
         );
       }
+      /*
+       * ---- 估算區域：唔畫假邊界（2026-12-07）----
+       *
+       * 為何：`radius_source !== "members"` 嘅 zone 幾何係「48 邊形近似圓」——
+       * 一個**推導出嚟嘅假邊界**。佢又大又互相重疊，係畫面密度嘅主要來源
+       * （用戶報「眼花撩亂」＋「範圍唔準確」）。
+       *
+       * 做法：`area` 保留喺 DOM 但**完全透明**（保住 hover／click／焦點），
+       * 另外畫「中心點 ＋ 淡光暈」—— 表達「大約喺呢一帶」，但唔假裝有邊界。
+       * 光暈半徑跟 view 寬縮放（唔跟資料 radius_m），確保任何 zoom 都一致。
+       *
+       * ⚠️ 呢個係**誠實度提升**：估算就顯示為估算，唔會令用戶以為有實測範圍。
+       */
+      if (!zm.evidenced) {
+        area.setAttribute("fill-opacity", "0");
+        area.setAttribute("stroke-opacity", "0");
+        const rHalo = this.view.w * 0.03;
+        const halo = document.createElementNS(SVG_NS, "circle");
+        halo.setAttribute("cx", String(zm.cx));
+        halo.setAttribute("cy", String(zm.cy));
+        halo.setAttribute("r", String(rHalo));
+        halo.setAttribute("fill", style.fill);
+        halo.setAttribute("fill-opacity", "0.10");
+        halo.setAttribute("stroke", "none");
+        halo.setAttribute("class", "zone-halo");
+        halo.setAttribute("pointer-events", "none");
+        g.appendChild(halo);
+        const dot = document.createElementNS(SVG_NS, "circle");
+        dot.setAttribute("cx", String(zm.cx));
+        dot.setAttribute("cy", String(zm.cy));
+        dot.setAttribute("r", String(this.view.w * 0.007));
+        dot.setAttribute("fill", style.stroke);
+        dot.setAttribute("fill-opacity", "0.8");
+        dot.setAttribute("stroke", "none");
+        dot.setAttribute("class", "zone-dot");
+        dot.setAttribute("pointer-events", "none");
+        g.appendChild(dot);
+      }
       g.appendChild(area);
 
       /*
