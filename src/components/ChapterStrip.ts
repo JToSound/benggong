@@ -61,7 +61,7 @@ export class ChapterStrip {
           <span class="strip-current">第 <strong id="strip-ch-num">${this.app.getCurrentChapter()}</strong> / ${total} 章</span>
           <span class="strip-summary" id="strip-summary"></span>
         </div>
-        <!-- P1-3：改章播報（視覺上隱藏，螢幕閱讀器讀得到） -->
+        ${/* P1-3：改章播報（視覺上隱藏，螢幕閱讀器讀得到） */ ""}
         <p class="a11y-live" id="strip-live" role="status" aria-live="polite"></p>
       </div>
     `;

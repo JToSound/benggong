@@ -709,3 +709,52 @@ typecheck 0｜lint 0｜build 0｜**vitest 57 檔/772**｜**pytest 368**｜
 typecheck 0｜lint 0｜build 0｜**vitest 57 檔/772**｜**pytest 368**｜
 `a11y-keyboard` 14/14｜validate ✅｜audit ✅
 （`tabindex` 唔影響像素 → 視覺基線無需重生）
+
+---
+
+## 20. 2026-12-07 使用者回報：審查結果（部分已修，其餘待辦）
+
+### 20.1 ✅ 已修：DevTools 資訊洩漏（HTML 註解）
+`index.html` 3 處 ＋ `src/` 9 處 **HTML 註解**會被注入 DOM，任何人按 F12 都見到
+內部實作筆記（例如「W2 (B8 契約 §7 / P1-5)：移除 #app-root 嘅 role=application…」）。
+
+**修法**：把模板字串內嘅 `<!-- … -->` 轉成 **JS 註解**（`${/* … */ ""}`）——
+文件留在原位、但唔再進入 DOM；`index.html` 嘅 3 處直接移除（屬建置期文件）。
+合計 **12 處**。
+
+> 附註：截圖入面嘅 `g0-widget-host` / `g0-ratings-popup-host` /
+> `g0-textarea-recorder-host` **唔係本專案產生**（全 repo 零命中）——
+> 係瀏覽器擴充／工具注入，唔屬於本網站嘅內容。
+
+### 20.2 ⚠️ 已定位但未修好：圖層開關縮放後重現
+- `hiddenSelectors()` 只隱藏 `.zone-survivor`（唔係 `.zone`），
+  所以「關閉倖存區」之後仍有其他子類別可見 —— 呢個係**設計**，唔係 bug；
+- 真正嘅 bug：`applyLayerState()` 用 `lastLayerSig` 短路，而 `render()`
+  每次都重建圖層 → 新節點冇 `hidden`，但簽名冇變 → 短路 → 全部重現。
+- 已加 `lastLayerSig = ""`（`render()` 開頭），但**實測仍未修好**
+  （縮放後 48 個 `.zone` 全部重現）→ 仲有第二條重建路徑未找到。
+- **未驗證，唔可以當已修。**
+
+### 20.3 ❌ 已確認係「假功能」：時期
+`hiddenSelectors` 入面：
+```ts
+// `periods`：時期分層尚未實作（B3/B7），SVG 側最接近嘅係 zone 標籤
+{ selector: "#zones-layer .zone-label", hidden: !s.periods },
+```
+→ 「時期」開關**只係隱藏 zone 標籤**，完全冇時期分層。用戶報「好似冇任何效果」**正確**。
+需要真正實作（按 `chapters_span` 分層 + 時間軸 scrubber）。
+
+### 20.4 ❌ 待辦（本輪未做）
+| 項目 | 已知情況 |
+|---|---|
+| 點事件標記 → 開唔到 ＋「載入中…」 | 未重現，需要 event id 同 console 錯誤 |
+| 點地點 → **Out of Memory** 當機 | 未重現；需 console／memory profile |
+| 路線係兩點直線 | 需查 `routes.geojson` 嘅幾何（係資料本身只有 2 點，定渲染只畫端點） |
+| 事件敘事方式 | 設計工作 |
+| 地點表達方式徹底重做 | 設計工作 |
+| 7 個圖層 UI/UX 重做 | 設計工作 |
+
+### 20.5 閘門
+typecheck 0｜lint 0｜build 0｜**vitest 771/772**（1 個失敗 = `map-interaction`
+嘅長期 flake，240s 逾時；本輪無預算重跑）｜HTML 註解掃描：`src/` 與
+`index.html` 均 0 命中

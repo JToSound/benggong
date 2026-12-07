@@ -839,7 +839,7 @@ export class SvgMap {
     this.injectMapCss();
     this.root.innerHTML = `
       <div class="svg-map-wrap">
-        <!--
+        ${/*
           向量底圖畫喺 <canvas>，SVG 疊喺上面只負責標記／路線／區域。
 
           為何要分開兩層
@@ -847,7 +847,7 @@ export class SvgMap {
           市區一平方公里有幾千幢建築。用 SVG 畫就要為每個多邊形建一個
           DOM 節點，5,000 個節點會令平移掉幀。Canvas 冇 DOM 開銷，
           而且可以用 setTransform 一次過變換整批路徑。
-        -->
+        */ ""}
         <canvas id="basemap-canvas" class="basemap-canvas" aria-hidden="true"></canvas>
         <svg id="svg-map" class="svg-map" viewBox="${VIEWBOX}" preserveAspectRatio="xMidYMid meet"
              tabindex="0" role="application"
@@ -864,13 +864,13 @@ export class SvgMap {
               <circle cx="0.005" cy="0.005" r="0.0005" fill="#a8c8e8" opacity="0.15"/>
               <circle cx="0.015" cy="0.012" r="0.0005" fill="#88a8c8" opacity="0.15"/>
             </pattern>
-            <!--
+            ${/*
               B6：Zone 圖騰 symbol（同一份 path 由 zone badge 同圖例共用）。
 
               ⚠️ 圖例（.legend-glyph 內嘅 use 指向 #zone-glyph-x）同 zone badge
               都用呢三個 symbol —— 令「同一個圖騰」只有一個定義。若果兩邊
               各自寫一份 path，改圖騰時一定會漏改一邊。
-            -->
+            */ ""}
             <symbol id="zone-glyph-shield" viewBox="0 0 1 1">
               <path d="${ZONE_GLYPH.shield}"/>
             </symbol>
@@ -880,12 +880,12 @@ export class SvgMap {
             <symbol id="zone-glyph-flag" viewBox="0 0 1 1">
               <path d="${ZONE_GLYPH.flag}"/>
             </symbol>
-            <!--
+            ${/*
               B6：圖例 pattern 樣本（三通道之 pattern）。
 
               spec §4 硬性要求 zone 圖例唔可以只靠顏色。pattern 用
               SVG <pattern> 元素（唔係 CSS background）係為咗 SVG 內外一致。
-            -->
+            */ ""}
             <pattern id="legend-pat-solid" width="4" height="4" patternUnits="userSpaceOnUse">
               <rect width="4" height="4" fill="currentColor" opacity="0.45"/>
             </pattern>
@@ -904,11 +904,11 @@ export class SvgMap {
             </pattern>
           </defs>
           <g id="map-content">
-            <!--
+            ${/*
               Raster 底圖**只做後備**。
               預設唔設 href —— 冇必要為咗一個平時唔用嘅 2 MB PNG 付流量。
               向量底圖載入失敗時才由 fallbackToRaster() 填上 href。
-            -->
+            */ ""}
             <image id="basemap-group" class="basemap-layer"
                    x="${BASE_VIEW.x}" y="${BASE_VIEW.y}" width="${BASE_VIEW.w}" height="${BASE_VIEW.h}"
                    preserveAspectRatio="none" />
@@ -929,7 +929,7 @@ export class SvgMap {
               <div class="legend-title" data-i18n="legend.title">地圖標記</div>
               <button id="legend-lang-btn" class="legend-lang-btn" type="button"
                       title="切換圖例語言 / Toggle legend language">EN</button>
-              <!--
+              ${/*
                 P1-8（a11y）：圖例摺疊控制項。
 
                 ⚠️ A7 P1-8 量到圖例遮蓋 24.3% 地圖，而原本**冇任何摺疊方式**。
@@ -941,7 +941,7 @@ export class SvgMap {
 
                 aria-expanded 由 bindEvents() 同步；aria-controls 指向 #map-legend。
                 重用 .legend-lang-btn 樣式（同語言掣一致）。
-              -->
+              */ ""}
               <button id="legend-toggle-btn" class="legend-lang-btn" type="button"
                       aria-expanded="true" aria-controls="map-legend"
                       title="摺疊／展開圖例 / Collapse legend">▾</button>
@@ -951,7 +951,7 @@ export class SvgMap {
             <div class="legend-item"><span class="dot dot-loc-real"></span><span data-i18n="legend.loc-real">真實地點</span></div>
             <div class="legend-item"><span class="dot dot-loc-fictional"></span><span data-i18n="legend.loc-fictional">虛構地點</span></div>
             <div class="legend-item"><span class="dot dot-selected"></span><span data-i18n="legend.selected">選中</span></div>
-            <!--
+            ${/*
               B6：Zone 圖例三通道（spec §4 硬性 —— 唔可以只靠顏色）。
 
               color = .area-<key>；pattern = .legend-pattern 內嘅
@@ -961,7 +961,7 @@ export class SvgMap {
               ⚠️ data-i18n key 沿用既有（svgmap.legend.test.ts 鎖住）
               其中幾個），新增嘅 key 一定要同時加入 LEGEND_ZH / LEGEND_EN，
               否則切語言時會變成空白。
-            -->
+            */ ""}
             <div class="legend-item">
               <span class="area area-survivor"></span>
               <svg class="legend-pattern" data-pattern="solid" viewBox="0 0 8 8" aria-hidden="true"><rect width="8" height="8" fill="url(#legend-pat-solid)"/></svg>
@@ -989,18 +989,18 @@ export class SvgMap {
             <div class="legend-item"><span class="line route-legend"></span><span data-i18n="legend.route">角色路線（僅真實地點之間）</span></div>
           </div>
         </div>
-        <!--
+        ${/*
           B6：圖層開關（7 個，對應 B2 LayerFlags）。
 
           ⚠️ 由 renderLayerControls() 填 —— 次序同 LAYER_KEYS
           （＝ src/state/url.ts LAYER_ORDER）一致。
-        -->
+        */ ""}
         <div class="layer-controls" id="layer-controls" role="group" aria-label="圖層開關"></div>
-        <!--
+        ${/*
           B6：地圖控制項容器。掣由 MapControls 元件砌
           （id 沿用：map-zoom-in / map-zoom-out / map-reset /
           map-show-all-events —— 既有測試直接 page.click() 佢哋）。
-        -->
+        */ ""}
         <div class="map-controls" id="map-controls" role="group" aria-label="地圖控制"></div>
       </div>
     `;
@@ -2128,6 +2128,18 @@ export class SvgMap {
      * 唔守衛就會喺還原焦點之前清走 `kbWantFocus`（見該欄位註釋）。
      */
     this.rendering = true;
+    /*
+     * ⚠️ 必須清走圖層簽名快取（2026-12-07 實測 bug）
+     * ------------------------------------------------
+     * `applyLayerState()` 用 `lastLayerSig` 短路（值冇變就唔寫 DOM）。
+     * 但 `render()` 每次都會**重建圖層** —— 新節點冇 `hidden` 屬性，
+     * 而簽名冇變 → 短路生效 → **圖層全部重新出現**。
+     * 用戶報：「只揀其中一項，放大縮小就全部重新出現」。
+     *
+     * 修法：每次重建之前清走簽名，令 `applyLayerState()` 必定重新套用。
+     * （呢個短路只對「唔重建嘅呼叫者」有效；`render()` 本身就係重建者。）
+     */
+    this.lastLayerSig = "";
     const cur = this.app.getCurrentChapter();
     this.applyViewBox();
     this.renderLayerControls();
