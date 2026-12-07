@@ -1356,7 +1356,6 @@ export class SvgMap {
     set("data-off-cluster", !(s.zones || s.nests || s.outposts));
     set("data-off-events", !s.events);
     set("data-off-routes", !s.routes);
-    set("data-off-periods", !s.periods);
     set("data-off-detail", !s.detail);
   }
 

@@ -254,8 +254,6 @@ export function hiddenSelectors(s: LayerFlags): Array<{
     },
     { selector: "#events-layer", hidden: !s.events },
     { selector: "#routes-layer", hidden: !s.routes },
-    // `periods`：時期分層尚未實作（B3/B7），SVG 側最接近嘅係 zone 標籤
-    { selector: "#zones-layer .zone-label", hidden: !s.periods },
     // `detail`：tile POI / 地點標記（canvas 側道路樓宇另有 API）
     { selector: "#locations-layer", hidden: !s.detail },
   ];

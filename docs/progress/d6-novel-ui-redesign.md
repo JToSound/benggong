@@ -922,3 +922,49 @@ CSS 規則自動生效 → **唔再依賴人記得**。
 ### 23.4 閘門
 typecheck 0｜lint 0｜build 0｜**vitest 58 檔/773**｜**pytest 368**｜
 `dist/sw.js` 內部筆記 0｜validate ✅｜audit ✅
+
+---
+
+## 24. ✅ 時期：由假功能變成真功能（2026-12-07）
+
+### 24.1 舊實作（假功能）
+```ts
+// hiddenSelectors 入面唯一一條：
+{ selector: "#zones-layer .zone-label", hidden: !s.periods }
+```
+「時期」開關**只係隱藏 zone 標籤**，完全冇時期概念。用戶報「好似冇任何效果」正確。
+
+### 24.2 新實作
+**時期＝章節範圍分段**（`src/map/periods.ts`）：
+```ts
+buildPeriods(total, count = 4)  // 198 章 → 4 段，每段 50 章
+periodOf(ch, periods)           // 章節 → 時期
+periodIndexOf(ch, periods)      // 章節 → 時期索引
+```
+
+**⚠️ 為何唔用時期名稱**（例如「疫潮初現」「圍城」）：
+專案紅線係**唔可以捏造小說內容**。時期名稱屬敘事判斷，冇原文依據就係編造。
+所以只用**可從資料驗證**嘅表示：`第 1–50 章`。將來若有經審閱嘅命名，
+只需喺 `StoryPeriod` 加 `name` 欄位。
+
+### 24.3 行為
+| 動作 | 結果 |
+|---|---|
+| 「時期」圖層關（預設） | 章節條上方冇時期 chips |
+| 「時期」圖層開 | 出現 4 個 chips（`1–50` / `51–100` / `101–150` / `151–198`） |
+| 點 chip | 跳到該時期第一章；該 chip 標記 `is-current-period` ＋ `aria-pressed` |
+| 換章 | 只突出當前時期，其餘 pill **淡化**（`opacity .32`，唔隱藏、仍可點） |
+
+### 24.4 連帶清理
+- `hiddenSelectors()` 移除 `periods → .zone-label` 嘅假映射；
+- `applyLayerState()` 移除 `data-off-periods`；
+- `novel.css` 移除對應規則。
+
+### 24.5 測試
+`tests/periods.e2e.test.ts`（3 個）：
+1. chips 數量 = 4、由第 1 章開始、標籤只含章節範圍（`/^\d+–\d+$/`）；
+2. 預設 `display: none`；開啟後可見 ＋ `aria-pressed=true`；
+3. 點第 3 個 chip → 章節 = 該時期第一章、chip 索引 = 2、非當前時期 pill 有淡化。
+
+### 24.6 閘門
+typecheck 0｜lint 0｜build 0｜vitest（見下）｜pytest 368｜validate ✅｜audit ✅

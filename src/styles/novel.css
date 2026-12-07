@@ -2237,9 +2237,62 @@ body::after {
 #svg-map[data-off-nests] #zones-layer .zone-nest,
 #svg-map[data-off-outposts] #zones-layer .zone-outpost,
 #svg-map[data-off-cluster] #zones-layer .zone-cluster,
-#svg-map[data-off-periods] #zones-layer .zone-label,
 #svg-map[data-off-events] #events-layer,
 #svg-map[data-off-routes] #routes-layer,
 #svg-map[data-off-detail] #locations-layer {
   display: none;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   23. 時期（period）：章節範圍分段
+   ──────────────────────────────────────────────────────────────────────────
+   「時期」圖層開關 ON → 章節條上方出現時期 chips，並且只突出當前時期。
+   ⚠️ 時期只用**章節範圍**表示（`第 1–50 章`），冇敘事命名 —— 專案紅線：
+      唔可以捏造小說內容。見 `src/map/periods.ts`。
+   ────────────────────────────────────────────────────────────────────────── */
+#app-root .strip-periods {
+  display: none;
+  gap: var(--sp-1);
+  padding: var(--sp-1) var(--sp-3);
+  flex-wrap: wrap;
+}
+
+#app-root .is-periods-on .strip-periods {
+  display: flex;
+}
+
+#app-root .period-chip {
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  line-height: 1.2;
+  min-height: 24px;
+  padding: 0 var(--sp-2);
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0;
+  cursor: pointer;
+  letter-spacing: 0.04em;
+}
+
+#app-root .period-chip:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+#app-root .period-chip.is-current-period {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* 非當前時期嘅 pill 淡化（唔隱藏，仍然可點） */
+#app-root .ch-pill.is-other-period {
+  opacity: 0.32;
+}
+
+@media (max-width: 1023px) {
+  #app-root .period-chip {
+    min-height: 44px;
+    min-width: 44px;
+  }
 }

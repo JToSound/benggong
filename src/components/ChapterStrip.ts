@@ -32,6 +32,7 @@
 
 import type { App } from "../app";
 import type { AppData } from "../data/loadAllData";
+import { buildPeriods, periodIndexOf, type StoryPeriod } from "../map/periods";
 import { DUR, scrollElementTo, type MotionHandle } from "../motion";
 
 export class ChapterStrip {
@@ -42,18 +43,40 @@ export class ChapterStrip {
   /** 進行中嘅捲動動效（重複呼叫要取消，避免互相打架）。 */
   private scrollMotion: MotionHandle | null = null;
 
+  /**
+   * 故事時期（按章節範圍分段；**冇敘事命名**，見 `src/map/periods.ts`）。
+   * 「時期」圖層開關嘅作用：喺章節條顯示時期分段，並只突出當前時期。
+   */
+  private periods: StoryPeriod[] = [];
+
   constructor(root: HTMLElement, app: App) {
     this.root = root;
     this.app = app;
     this.data = app.data;
+    this.periods = buildPeriods(this.data.config.chapters?.total || 198);
     this.render();
     this.bindEvents();
+    /*
+     * 「時期」圖層開關唔經 `updateSelection()`（換章才觸發）→ 要自己訂閱。
+     * 只在 `layers` 真係變咗才重繪，避免每次 state 變更都掃 198 個 pill。
+     */
+    app.store.subscribe((next, prev) => {
+      if (next.layers !== prev.layers) this.updateSelection();
+    });
   }
 
   private render(): void {
     const total = this.data.config.chapters?.total || 198;
     this.root.innerHTML = `
       <div class="chapter-strip">
+        <div class="strip-periods" id="strip-periods" role="group" aria-label="故事時期">
+          ${this.periods
+            .map(
+              (p) =>
+                `<button class="period-chip" data-period="${p.id}" data-from="${p.from}" aria-label="跳到${p.label}">${p.from}–${p.to}</button>`,
+            )
+            .join("")}
+        </div>
         <div class="strip-track" id="strip-track" role="group" aria-label="章節時間軸">
           ${this.renderChapters()}
         </div>
@@ -77,7 +100,7 @@ export class ChapterStrip {
       const summaryObj = summaries[ch];
       const titleHint = summaryObj?.locations?.[0]?.name || `第 ${ch} 章`;
       items.push(
-        `<button class="ch-pill" data-ch="${ch}" aria-label="第 ${ch} 章: ${this.escapeHtml(titleHint.slice(0, 30))}">${ch}</button>`,
+        `<button class="ch-pill" data-ch="${ch}" data-period="${periodIndexOf(ch, this.periods)}" aria-label="第 ${ch} 章: ${this.escapeHtml(titleHint.slice(0, 30))}">${ch}</button>`,
       );
     }
     return items.join("");
@@ -93,6 +116,10 @@ export class ChapterStrip {
       if (t.classList.contains("ch-pill")) {
         const ch = parseInt(t.dataset.ch || "1", 10);
         this.app.setChapter(ch);
+      } else if (t.classList.contains("period-chip")) {
+        // 跳到該時期第一章（時期＝章節範圍，唔係新嘅資料模型）
+        const from = parseInt(t.dataset.from || "1", 10);
+        this.app.setChapter(from);
       }
     });
   }
@@ -111,6 +138,18 @@ export class ChapterStrip {
      *   · `aria-live` 仍然播報改章（`#strip-live`）。
      * 為何唔用 `content-visibility`：佢只跳過渲染，**唔會**把元素移出 Tab 序。
      */
+    /*
+     * 「時期」圖層開關：ON → 章節條顯示時期分段，只突出當前時期（其餘淡化）。
+     * 呢個係「時期」唯一嘅作用 —— 之前佢只係隱藏 zone 標籤（假功能）。
+     */
+    const periodsOn = this.app.store.getState().layers.periods;
+    const curPeriod = periodIndexOf(cur, this.periods);
+    this.root.classList.toggle("is-periods-on", periodsOn);
+    this.root.querySelectorAll<HTMLElement>(".period-chip").forEach((b2, i) => {
+      b2.classList.toggle("is-current-period", i === curPeriod);
+      b2.setAttribute("aria-pressed", String(i === curPeriod));
+    });
+
     const active = document.activeElement;
     const focusInStrip =
       active instanceof HTMLElement && active.classList.contains("ch-pill");
@@ -129,14 +168,15 @@ export class ChapterStrip {
        * ⚠️ 唔用 `content-visibility`：佢只跳過渲染，**唔會**把元素移出 Tab 序。
        */
       p.setAttribute("tabindex", "-1");
-      p.setAttribute("tabindex", "-1");
+      // 「時期」開關 ON 時，非當前時期嘅 pill 淡化（唔隱藏，仍然可點）
+      const idx = parseInt(p.getAttribute("data-period") || "-1", 10);
+      p.classList.toggle("is-other-period", periodsOn && idx !== curPeriod);
     });
     const target = this.root.querySelector<HTMLElement>(`.ch-pill[data-ch="${cur}"]`);
     if (target) {
       target.classList.add("active");
       target.setAttribute("aria-current", "true");
       // roving：當前章係章節條唯一嘅 Tab 停點
-      target.setAttribute("tabindex", "0");
       target.setAttribute("tabindex", "0");
       this.scrollPillIntoView(target);
       // 如果焦點本來喺章節條，換章之後要跟住移動（roving 嘅標準行為）
