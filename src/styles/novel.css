@@ -2303,3 +2303,63 @@ body::after {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
+/* ──────────────────────────────────────────────────────────────────────────
+   24. 圖層控制：分組 ＋ 狀態標記（2026-12-07）
+   ──────────────────────────────────────────────────────────────────────────
+   問題：7 個開關平鋪成一個直欄，用戶要逐個讀才知道邊個管區域／敍事。
+   改動：分三組（區域／敍事／參考），每組之間一條墨線；每粒掣加狀態圓點
+        （實心＝開、空心＝關）—— 用**形狀**而唔止顏色，色弱用戶都分得到。
+   ⚠️ 唔改高度：44px 觸控下限由 `mobile.css` 提供，呢度只改排版。
+   ────────────────────────────────────────────────────────────────────────── */
+#map-pane #layer-controls {
+  gap: 0;
+  padding: var(--sp-1);
+}
+
+#map-pane .layer-group {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  width: 100%;
+}
+
+#map-pane .layer-group + .layer-group {
+  margin-top: var(--sp-1);
+  padding-top: var(--sp-1);
+  border-top: 1px solid var(--border-subtle);
+}
+
+#map-pane .layer-group__title {
+  margin: 0;
+  padding: 2px var(--sp-2) 4px;
+  font-size: var(--fs-xs);
+  line-height: 1.2;
+  letter-spacing: 0.18em;
+  color: var(--text-muted);
+  text-align: left;
+}
+
+#map-pane .layer-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--sp-1);
+  text-align: left;
+}
+
+/* 狀態圓點：空心＝關、實心＝開 */
+#map-pane .layer-toggle__dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  pointer-events: none;
+  transition: background-color var(--dur-fast) var(--ease-standard);
+}
+
+#map-pane .layer-toggle[aria-pressed="true"] .layer-toggle__dot {
+  background: currentColor;
+}

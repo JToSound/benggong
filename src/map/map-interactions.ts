@@ -197,6 +197,26 @@ export const LAYER_KEYS: readonly (keyof LayerFlags)[] = [
 ] as const;
 
 /** 每個 toggle 嘅中文標籤（`data-i18n` key 用 `layer.<key>`）。 */
+/**
+ * 圖層分組（2026-12-07）。
+ *
+ * 為何要分組：7 個開關平鋪成一個直欄，用戶要逐個讀才知道邊個管區域、
+ * 邊個管敍事。分三組之後，視覺上就有層級，亦減少「眼花撩亂」。
+ *
+ * ⚠️ 次序即語義：`LAYER_KEYS` 嘅次序唔可以改（測試同 `aria` 都依賴），
+ * 但**分組**可以獨立調整。
+ */
+export const LAYER_GROUPS: ReadonlyArray<{
+  id: string;
+  zh: string;
+  en: string;
+  keys: ReadonlyArray<keyof LayerFlags>;
+}> = [
+  { id: "area", zh: "區域", en: "AREA", keys: ["zones", "nests", "outposts"] },
+  { id: "story", zh: "敍事", en: "STORY", keys: ["events", "routes", "periods"] },
+  { id: "ref", zh: "參考", en: "REF", keys: ["detail"] },
+];
+
 export const LAYER_LABEL_ZH: Record<keyof LayerFlags, string> = {
   zones: "倖存區",
   nests: "病窩",

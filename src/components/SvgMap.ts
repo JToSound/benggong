@@ -54,7 +54,14 @@ import {
   type ZoneClusterEntry,
   type ZoneModelEntry,
 } from "../map/ZoneLayer";
-import { dispatchHit, LAYER_KEYS, LAYER_LABEL_EN, LAYER_LABEL_ZH, resolveHit } from "../map/map-interactions";
+import {
+  dispatchHit,
+  LAYER_GROUPS,
+  LAYER_KEYS,
+  LAYER_LABEL_EN,
+  LAYER_LABEL_ZH,
+  resolveHit,
+} from "../map/map-interactions";
 import { MapControls } from "../map/MapControls";
 import {
   MAP_INTERACTIVE_SELECTOR,
@@ -2043,13 +2050,26 @@ export class SvgMap {
     const host = this.root.querySelector<HTMLElement>("#layer-controls");
     if (!host) return;
     const dict = this.lang === "zh" ? LAYER_LABEL_ZH : LAYER_LABEL_EN;
-    host.innerHTML = LAYER_KEYS.map((key) => {
-      const on = this.layerState[key];
-      return (
-        `<button class="layer-toggle" type="button" data-layer="${key}"` +
-        ` data-i18n="layer.${key}" aria-pressed="${on}"` +
-        ` title="${dict[key]}">${dict[key]}</button>`
-      );
+    /*
+     * 分三組渲染（區域／敍事／參考）。
+     * 每粒掣有一個狀態標記（`.layer-toggle__dot`）：實心＝開、空心＝關。
+     * 光靠邊框粗細／顏色深淺唔夠——色弱用戶分唔到，所以用**形狀**區分。
+     */
+    host.innerHTML = LAYER_GROUPS.map((g) => {
+      const title = this.lang === "zh" ? g.zh : g.en;
+      const items = g.keys
+        .map((key) => {
+          const on = this.layerState[key];
+          return (
+            `<button class="layer-toggle" type="button" data-layer="${key}"` +
+            ` data-i18n="layer.${key}" aria-pressed="${on}"` +
+            ` title="${dict[key]}">` +
+            `<span class="layer-toggle__dot" aria-hidden="true"></span>` +
+            `${dict[key]}</button>`
+          );
+        })
+        .join("");
+      return `<div class="layer-group" data-group="${g.id}"><p class="layer-group__title">${title}</p>${items}</div>`;
     }).join("");
     this.bindLayerToggleButtons();
     this.applyLayerState();
