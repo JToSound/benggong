@@ -376,7 +376,14 @@ describe("A5 legend 三通道（P0-3）", () => {
     for (const key of ["survivor", "nest", "outpost", "estimated"]) {
       const item = SVG_MAP.match(
         new RegExp(
-          `legend-item">\\s*\\n?\\s*<span class="area area-${key}"></span>[\\s\\S]{0,400}?</div>`,
+          /*
+           * ⚠️ `legend-item"[^>]*>` —— 容許 `<div>` 帶其他屬性。
+           * 2026-12-07：圖例項目加咗 `data-layer-for`（圖例跟隨圖層狀態），
+           * 原本寫死 `legend-item">` 嘅 regex 就斷咗。
+           * 斷言嘅**意圖**係「每個 zone 圖例項都有 color + pattern + icon」，
+           * 唔應該綁死 `<div>` 標籤嘅字面形式（MEMORY #30）。
+           */
+          `legend-item"[^>]*>\\s*\\n?\\s*<span class="area area-${key}"></span>[\\s\\S]{0,400}?</div>`,
         ),
       );
       expect(item, `area-${key} 圖例項要存在`).not.toBeNull();
