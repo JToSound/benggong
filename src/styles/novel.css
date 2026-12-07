@@ -2296,3 +2296,10 @@ body::after {
     min-width: 44px;
   }
 }
+
+/* 圖例：內容多過視窗時要喺卡內捲，唔可以伸出畫面（實測 900px 高度之下被切斷） */
+#map-pane #map-legend {
+  max-height: calc(100% - 2 * var(--sp-3));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

@@ -968,3 +968,33 @@ periodIndexOf(ch, periods)      // 章節 → 時期索引
 
 ### 24.6 閘門
 typecheck 0｜lint 0｜build 0｜vitest（見下）｜pytest 368｜validate ✅｜audit ✅
+
+---
+
+## 25. 路線調查（2026-12-07）＋ 圖例溢出修正
+
+### 25.1 ⚠️ 「路線係兩點直線」——與程式碼不符
+| 查證 | 結果 |
+|---|---|
+| `routes.geojson` 幾何 | **42 條**，每條 **4–74 個點**（不是兩點） |
+| waypoint 中 `fictional: true` | **92 / 759 = 12.1%**（過濾只斷開小部分） |
+| 渲染方式 | **Catmull-Rom → 三次 Bézier**（`smoothPath()`），穿過每個頂點 |
+| 實測 ch120 嘅 route-line | **33 個 `C` 曲線指令** ＋ 3 個 `L`，`opacity 0.7` |
+
+→ 現行程式碼**唔係**畫兩點直線。可能成因：
+1. 用戶睇到嘅章節嗰條路線啱好只有 2–3 個有效頂點（資料稀疏）；
+2. 路線顏色／粗細喺深色地圖上唔夠顯眼，被誤認為「一條線」；
+3. 截圖所在章節冇 active route（`activeRoutes` 只計本章 ±0）。
+
+**需要**：用戶指出邊一章／邊條路線，我才能對準重現。
+
+### 25.2 ✅ 圖例溢出修正
+實測 900px 高度之下，圖例（`#map-legend`）內容會伸出視窗底部被切斷。
+修法：`max-height: calc(100% - 2*var(--sp-3))` ＋ `overflow-y: auto`
+＋ `overscroll-behavior: contain`。
+驗證：`legendBottom 887 < vh 900` ✓。
+
+### 25.3 附註：`?ch=` 不是 query 參數
+`LEGACY_PARAM = { chapter: "ch" }` 讀嘅係 **hash**（`#ch=120`），
+唔係 query。實測 `?chapter=120` ✓、`?ch=120` ✗ —— **唔係 bug**，係我用錯形式。
+（唔會為此改程式碼。）

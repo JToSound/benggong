@@ -138,7 +138,7 @@
      "background-color": "rgb(26, 22, 16)",
      "border-top-width": "1px",
      "border-top-color": "rgb(77, 64, 41)",
-     "overflow": "visible"
+     "overflow": "auto"
     }
    },
    "#btn-toggle-panel": {
@@ -310,7 +310,7 @@
      "background-color": "rgb(26, 22, 16)",
      "border-top-width": "1px",
      "border-top-color": "rgb(77, 64, 41)",
-     "overflow": "visible"
+     "overflow": "auto"
     }
    },
    "#btn-toggle-panel": {
@@ -482,7 +482,7 @@
      "background-color": "rgb(26, 22, 16)",
      "border-top-width": "1px",
      "border-top-color": "rgb(77, 64, 41)",
-     "overflow": "visible"
+     "overflow": "auto"
     }
    },
    "#btn-toggle-panel": {
@@ -654,7 +654,7 @@
      "background-color": "rgb(26, 22, 16)",
      "border-top-width": "1px",
      "border-top-color": "rgb(77, 64, 41)",
-     "overflow": "visible"
+     "overflow": "auto"
     }
    },
    "#btn-toggle-panel": {
@@ -826,7 +826,7 @@
      "background-color": "rgb(26, 22, 16)",
      "border-top-width": "1px",
      "border-top-color": "rgb(77, 64, 41)",
-     "overflow": "visible"
+     "overflow": "auto"
     }
    },
    "#btn-toggle-panel": {
@@ -998,7 +998,7 @@
      "background-color": "rgb(26, 22, 16)",
      "border-top-width": "1px",
      "border-top-color": "rgb(77, 64, 41)",
-     "overflow": "visible"
+     "overflow": "auto"
     }
    },
    "#btn-toggle-panel": {
@@ -1214,7 +1214,7 @@
      "background-color": "rgb(26, 22, 16)",
      "border-top-width": "1px",
      "border-top-color": "rgb(77, 64, 41)",
-     "overflow": "visible"
+     "overflow": "auto"
     }
    },
    "#btn-toggle-panel": {
@@ -1386,7 +1386,7 @@
      "background-color": "rgb(251, 245, 230)",
      "border-top-width": "1px",
      "border-top-color": "rgb(185, 169, 140)",
-     "overflow": "visible"
+     "overflow": "auto"
     }
    },
    "#btn-toggle-panel": {
@@ -1558,7 +1558,7 @@
      "background-color": "rgb(251, 245, 230)",
      "border-top-width": "1px",
      "border-top-color": "rgb(185, 169, 140)",
-     "overflow": "visible"
+     "overflow": "auto"
     }
    },
    "#btn-toggle-panel": {
@@ -1730,7 +1730,7 @@
      "background-color": "rgb(26, 22, 16)",
      "border-top-width": "1px",
      "border-top-color": "rgb(77, 64, 41)",
-     "overflow": "visible"
+     "overflow": "auto"
     }
    },
    "#btn-toggle-panel": {
@@ -1902,7 +1902,7 @@
      "background-color": "rgb(26, 22, 16)",
      "border-top-width": "1px",
      "border-top-color": "rgb(77, 64, 41)",
-     "overflow": "visible"
+     "overflow": "auto"
     }
    },
    "#btn-toggle-panel": {
