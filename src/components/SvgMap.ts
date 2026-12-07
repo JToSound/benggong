@@ -2644,7 +2644,15 @@ export class SvgMap {
 
       const d = segments.join(" ");
       const span = route.properties.chapters_span;
-      const opacity = cur >= span[0] && cur <= span[1] ? 0.7 : 0.2;
+      /*
+       * ---- R2：時間漸變 ----
+       * 透明度隨「距當前章有幾遠」衰減 —— 越近期越實、越舊越淡。
+       * 為何唔用「在 span 內／外」二分（舊做法）：二分令整條線同一個亮度，
+       * 睇唔出「邊段係而家、邊段係幾十章前」。
+       * 下限 0.12 保證舊段仍然可見（唔會消失）。
+       */
+      const dist = cur < span[0] ? span[0] - cur : cur > span[1] ? cur - span[1] : 0;
+      const opacity = Math.max(0.12, 0.8 - dist / 120);
       const el = document.createElementNS(SVG_NS, "path");
       el.setAttribute("d", d);
       el.setAttribute("class", "route-line");
@@ -2654,6 +2662,66 @@ export class SvgMap {
       el.setAttribute("opacity", String(opacity));
       el.setAttribute("data-route-id", route.properties.id);
       el.setAttribute("data-character-name", route.properties.character_name);
+
+      /*
+       * ---- R3：主線／支線分層 ＋ R1：當前段 ----
+       *
+       * R3：角色**重訪**同一地點時，嗰一段係「支線」——另畫一條虛線疊上層，
+       *     令「探索（主線）」同「往返（支線）」一眼分得開。
+       * R1：當前章節嗰一段另畫一條加粗亮線 —— 即「只強調當前段」，
+       *     其餘仍然可見但退後（唔會令整條歷史消失）。
+       *
+       * ⚠️ 三者刻意**同時生效**而唔用切換器：
+       * 切換器需要 JS 狀態 ＋ 事件綁定，而呢個專案實測過切換器會靜默失效
+       * （見 docs §32.1）。疊加層係純渲染，冇失敗模式。
+       *
+       * ⚠️ 用直線（`L`）而唔用平滑曲線：呢啲係**疊加標記**，
+       * 只需要對齊主線嘅頂點；用直線可以保證同主線完全重合。
+       */
+      const wpsAll = route.properties.waypoints || [];
+      const chs = route.properties.chapters || [];
+      const seenLoc = new Set<string>();
+      const branchSegs: string[] = [];
+      const currentSegs: string[] = [];
+      for (let i = 0; i < coords.length - 1; i++) {
+        const aId = wpsAll[i]?.location_id;
+        const bId = wpsAll[i + 1]?.location_id;
+        if (!aId || !bId) continue;
+        if (fictionalById.get(aId) !== false || fictionalById.get(bId) !== false) continue;
+        const pa = this.routeVertex(aId, coords[i]);
+        const pb = this.routeVertex(bId, coords[i + 1]);
+        const seg = `M ${pa.x} ${pa.y} L ${pb.x} ${pb.y}`;
+        if (seenLoc.has(bId)) branchSegs.push(seg);
+        const c0 = chs[i];
+        const c1 = chs[i + 1];
+        if (typeof c0 === "number" && typeof c1 === "number" && cur >= c0 && cur < c1) {
+          currentSegs.push(seg);
+        }
+        seenLoc.add(aId);
+        seenLoc.add(bId);
+      }
+
+      const mkOverlay = (segs: string[], cls: string, width: number, extra: Record<string, string> = {}): void => {
+        if (segs.length === 0) return;
+        const o = document.createElementNS(SVG_NS, "path");
+        o.setAttribute("d", segs.join(" "));
+        /*
+         * ⚠️ 疊加層**唔可以**用 `.route-line` —— 嗰個 class 代表「可互動嘅
+         * 路線」（有 `tabindex` + `role="button"`，由 `markInteractive()` 加）。
+         * 實測：用 `.route-line` 會令 `map-keyboard` 嘅「互動元素 68 個但
+         * 只有 66 個有 role」失敗。疊加層係**裝飾**，要 `aria-hidden`。
+         */
+        o.setAttribute("class", cls);
+        o.setAttribute("stroke", route.properties.color || "#F39C12");
+        o.setAttribute("fill", "none");
+        this.setScaled(o, "stroke-width", width);
+        for (const [k, v] of Object.entries(extra)) o.setAttribute(k, v);
+        o.setAttribute("data-route-id", route.properties.id);
+        o.setAttribute("pointer-events", "none");
+        o.setAttribute("aria-hidden", "true");
+        routesLayer.appendChild(o);
+      };
+
       this.markInteractive(
         el,
         `${route.properties.character_name} 路線（ch${span[0]}-${span[1]}）`,
@@ -2662,6 +2730,20 @@ export class SvgMap {
       titleEl.textContent = `${route.properties.character_name} 路線 (ch${span[0]}-${span[1]})`;
       el.appendChild(titleEl);
       routesLayer.appendChild(el);
+      /*
+       * ⚠️ 疊加層一定要喺主線**之後** append —— SVG 冇 z-index，
+       * 後 append = 上層。放喺前面會被主線蓋住（虛線同當前段就睇唔到）。
+       */
+      // R3：支線（虛線、較淡）
+      mkOverlay(branchSegs, "route-overlay route-branch", 0.0011, {
+        "stroke-dasharray": "0.004 0.003",
+        opacity: String(Math.min(opacity, 0.5)),
+      });
+      // R1：當前段（加粗、最亮）
+      mkOverlay(currentSegs, "route-overlay route-current", 0.0026, {
+        opacity: "0.95",
+        "stroke-linecap": "round",
+      });
     }
 
     // Locations
