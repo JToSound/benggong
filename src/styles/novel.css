@@ -2221,3 +2221,25 @@ body::after {
 #map-pane .map-overlay {
   background: transparent;
 }
+
+/* ──────────────────────────────────────────────────────────────────────────
+   22. 圖層開關：狀態放喺穩定祖先（`#svg-map[data-off-*]`）
+   ──────────────────────────────────────────────────────────────────────────
+   為何唔逐個元素寫 `hidden`（2026-12-07 實測）：
+   `render()` 每次重建圖層 → 新節點冇 `hidden` → 「縮放之後圖層全部重現」。
+   寫喺 `#svg-map`（永遠存在）就唔會漏，任何重建都自動繼承。
+   ⚠️ 用 `display: none` 而唔用 `[hidden]`：`[hidden]` 會被其他 `display`
+      規則蓋過（UA stylesheet 特異度低）。
+   ⚠️ 呢度嘅選擇器要同 `src/map/map-interactions.ts` 嘅 `hiddenSelectors()`
+      保持一致 —— 該函式仍然係「語義」嘅單一來源（測試／除錯用）。
+   ────────────────────────────────────────────────────────────────────────── */
+#svg-map[data-off-zones] #zones-layer .zone-survivor,
+#svg-map[data-off-nests] #zones-layer .zone-nest,
+#svg-map[data-off-outposts] #zones-layer .zone-outpost,
+#svg-map[data-off-cluster] #zones-layer .zone-cluster,
+#svg-map[data-off-periods] #zones-layer .zone-label,
+#svg-map[data-off-events] #events-layer,
+#svg-map[data-off-routes] #routes-layer,
+#svg-map[data-off-detail] #locations-layer {
+  display: none;
+}

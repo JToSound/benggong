@@ -697,8 +697,14 @@ describe("P0-1 zone 可點（實瀏覽器）", () => {
       await page.click('[data-layer="zones"]');
       await page.waitForTimeout(500);
       const off = await page.evaluate(() => {
-        const hiddenCount = document.querySelectorAll(
-          "#zones-layer .zone-survivor[hidden]",
+        /*
+         * ⚠️ 2026-12-07：改為量 computed `display`，唔再量 `[hidden]` 屬性。
+         * 圖層狀態已搬到 `#svg-map[data-off-*]` ＋ CSS `display:none`
+         * （架構性修法，見 docs §23）—— 行為等價，但屬性名唔同。
+         * 斷言意圖不變：關閉之後**全部倖存區都唔可見**。
+         */
+        const hiddenCount = [...document.querySelectorAll("#zones-layer .zone-survivor")].filter(
+          (e) => getComputedStyle(e).display === "none",
         ).length;
         const totalSurvivor = document.querySelectorAll(
           "#zones-layer .zone-survivor",
@@ -722,9 +728,12 @@ describe("P0-1 zone 可點（實瀏覽器）", () => {
         await page.getAttribute('[data-layer="zones"]', "aria-pressed"),
       ).toBe("true");
       const back = await page.evaluate(
-        () => document.querySelectorAll("#zones-layer .zone-survivor[hidden]").length,
+        () =>
+          [...document.querySelectorAll("#zones-layer .zone-survivor")].filter(
+            (e) => getComputedStyle(e).display === "none",
+          ).length,
       );
-      expect(back, "開返之後唔應該再有 hidden").toBe(0);
+      expect(back, "開返之後唔應該再有任何倖存區被隱藏").toBe(0);
     } finally {
       await browser.close();
     }

@@ -881,3 +881,44 @@ typecheck 0｜lint 0｜build 0（`dist/sw.js` 已含新常數）｜**vitest 57 �
 ### 22.4 閘門
 typecheck 0｜lint 0｜build 0｜`dist/sw.js` 內部筆記 0｜
 `layer-persistence`（`it.fails`）如預期失敗
+
+---
+
+## 23. ✅ 圖層持久化：架構性修法（2026-12-07，已修好）
+
+### 23.1 由「逐個元素寫屬性」改成「穩定祖先 + CSS」
+| | 舊 | 新 |
+|---|---|---|
+| 狀態存喺邊 | 每個 `.zone-survivor` / `#events-layer` 嘅 `hidden` 屬性 | **`#svg-map[data-off-*]`** |
+| 重建之後 | 新節點冇 `hidden` → **全部重現** | 祖先屬性仍在 → **自動繼承** |
+| 短路優化 | 需要 `lastLayerSig`（而且正係 bug 來源） | **唔需要**（8 次屬性寫入） |
+| `[hidden]` 被 `display` 蓋過 | 有可能 | 用 `display: none` 寫死 |
+
+```ts
+set("data-off-zones", !s.zones);
+set("data-off-nests", !s.nests);
+set("data-off-outposts", !s.outposts);
+set("data-off-cluster", !(s.zones || s.nests || s.outposts));
+set("data-off-events", !s.events);
+set("data-off-routes", !s.routes);
+set("data-off-periods", !s.periods);
+set("data-off-detail", !s.detail);
+```
+```css
+#svg-map[data-off-zones] #zones-layer .zone-survivor,
+… { display: none; }
+```
+
+### 23.2 為何呢個修法係「結構上唔可能漏」
+舊做法要求**每個重建點都記得**重新套用狀態 —— 只要有一條路徑漏咗就出 bug
+（實測就係咁）。新做法把狀態放喺**永遠存在**嘅 `#svg-map`，重建只影響子節點，
+CSS 規則自動生效 → **唔再依賴人記得**。
+
+### 23.3 驗證
+`tests/layer-persistence.e2e.test.ts` 由 `it.fails` 改回 **`it`**，並且**通過**：
+關閉「倖存區」→ 放大 ×2 → 縮小 ×2 → 所有 `.zone-survivor` 嘅 computed
+`display` 仍然係 `none`，`aria-pressed` 仍然 `false`。
+
+### 23.4 閘門
+typecheck 0｜lint 0｜build 0｜**vitest 58 檔/773**｜**pytest 368**｜
+`dist/sw.js` 內部筆記 0｜validate ✅｜audit ✅

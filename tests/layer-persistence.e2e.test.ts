@@ -36,7 +36,8 @@ describe("圖層開關持久化", () => {
   });
 
   /*
-   * ⚠️ `it.fails` —— 呢個係**已知未修好**嘅 bug（2026-12-07）。
+   * ✅ 2026-12-07 已修：架構性修法（狀態放喺 `#svg-map[data-off-*]` ＋ CSS
+   * `display:none`），任何重建都自動繼承。以下保留原始診斷紀錄。
    *
    * 實測日誌（applyLayerState 逐次記錄）：
    *   t=3668  sig=0111001 zones=false → 設定了 11 個 hidden ✅
@@ -46,10 +47,8 @@ describe("圖層開關持久化", () => {
    * 即係：**重建發生喺 `applyLayerState()` 之後**，而該重建路徑唔會再套用圖層
    * 狀態。已確認唔係 `lastLayerSig` 短路（每次 render 開頭都清咗）。
    *
-   * 用 `it.fails` 而唔係刪走：一旦有人修好，呢個測試會**反過來失敗**，
-   * 逼人把 `it.fails` 改返 `it` —— 唔會靜靜雞腐爛。
    */
-  it.fails(
+  it(
     "關閉「倖存區」之後，放大再縮小，仍然保持關閉",
     async () => {
       const survivorSel = "#zones-layer .zone-survivor";
@@ -64,7 +63,9 @@ describe("圖層開關持久化", () => {
       await page.waitForTimeout(500);
       const afterOff = await page.evaluate(
         (s) => ({
-          hidden: document.querySelectorAll(`${s}[hidden]`).length,
+          hidden: [...document.querySelectorAll(s)].filter(
+            (e) => getComputedStyle(e).display === "none",
+          ).length,
           pressed: document
             .querySelector('[data-layer="zones"]')
             ?.getAttribute("aria-pressed"),
@@ -89,7 +90,9 @@ describe("圖層開關持久化", () => {
       // 3) 仍然關閉
       const afterZoom = await page.evaluate(
         (s) => ({
-          hidden: document.querySelectorAll(`${s}[hidden]`).length,
+          hidden: [...document.querySelectorAll(s)].filter(
+            (e) => getComputedStyle(e).display === "none",
+          ).length,
           total: document.querySelectorAll(s).length,
           pressed: document
             .querySelector('[data-layer="zones"]')

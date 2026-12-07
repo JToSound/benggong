@@ -54,14 +54,7 @@ import {
   type ZoneClusterEntry,
   type ZoneModelEntry,
 } from "../map/ZoneLayer";
-import {
-  dispatchHit,
-  hiddenSelectors,
-  LAYER_KEYS,
-  LAYER_LABEL_EN,
-  LAYER_LABEL_ZH,
-  resolveHit,
-} from "../map/map-interactions";
+import { dispatchHit, LAYER_KEYS, LAYER_LABEL_EN, LAYER_LABEL_ZH, resolveHit } from "../map/map-interactions";
 import { MapControls } from "../map/MapControls";
 import {
   MAP_INTERACTIVE_SELECTOR,
@@ -652,7 +645,6 @@ export class SvgMap {
     detail: true,
   };
   /** 上次真正寫入用嘅 layer 簽名（`NaN` 語義：未寫過）。 */
-  private lastLayerSig = "";
 
   /**
    * SVG `<defs>` 入面嘅 glyph symbol id（`#zone-glyph-shield` 等）。
@@ -1337,18 +1329,35 @@ export class SvgMap {
    * ⚠️ 為何唔重建 DOM：`hidden` 係 SVG presentation 之外嘅屬性，
    * 寫入成本係 O(selector)，唔會令 `<path>` 重新光柵化。而
    * `render()` 每幀都會被呼叫（動畫／平移），所以一定要有
-   * 「值冇變就跳過」嘅短路 —— 見 `lastLayerSig`。
    */
   private applyLayerState(): void {
-    const sig = LAYER_KEYS.map((k) => (this.layerState[k] ? "1" : "0")).join("");
-    if (sig === this.lastLayerSig) return;
-    this.lastLayerSig = sig;
-    for (const { selector, hidden } of hiddenSelectors(this.layerState)) {
-      for (const el of this.svg.querySelectorAll(selector)) {
-        if (hidden) el.setAttribute("hidden", "");
-        else el.removeAttribute("hidden");
-      }
-    }
+    /*
+     * 架構性修法（2026-12-07）
+     * ----------------------
+     * 舊做法：逐個元素寫 `hidden`。`render()` 每次重建圖層 → 新節點冇
+     * `hidden` → 「縮放之後圖層全部重新出現」。逐次記錄證實：
+     * `applyLayerState()` 設定咗 11 個 hidden ✅，但下一次呼叫之前已變返 0，
+     * 而重建路徑唔會再套用狀態。
+     *
+     * 新做法：狀態寫喺**穩定祖先** `#svg-map` 嘅 `data-off-*`，由 CSS 隱藏。
+     * 任何重建都自動繼承 → **結構上唔可能漏**，亦唔需要簽名短路。
+     * （CSS 見 `src/styles/novel.css` §22。）
+     */
+    const s = this.layerState;
+    const svg = this.svg;
+    const set = (name: string, off: boolean): void => {
+      if (off) svg.setAttribute(name, "");
+      else svg.removeAttribute(name);
+    };
+    set("data-off-zones", !s.zones);
+    set("data-off-nests", !s.nests);
+    set("data-off-outposts", !s.outposts);
+    // cluster badge 只喺三個 zone 種類全部關閉時才收埋
+    set("data-off-cluster", !(s.zones || s.nests || s.outposts));
+    set("data-off-events", !s.events);
+    set("data-off-routes", !s.routes);
+    set("data-off-periods", !s.periods);
+    set("data-off-detail", !s.detail);
   }
 
   /**
@@ -2131,7 +2140,6 @@ export class SvgMap {
     /*
      * ⚠️ 必須清走圖層簽名快取（2026-12-07 實測 bug）
      * ------------------------------------------------
-     * `applyLayerState()` 用 `lastLayerSig` 短路（值冇變就唔寫 DOM）。
      * 但 `render()` 每次都會**重建圖層** —— 新節點冇 `hidden` 屬性，
      * 而簽名冇變 → 短路生效 → **圖層全部重新出現**。
      * 用戶報：「只揀其中一項，放大縮小就全部重新出現」。
@@ -2139,7 +2147,6 @@ export class SvgMap {
      * 修法：每次重建之前清走簽名，令 `applyLayerState()` 必定重新套用。
      * （呢個短路只對「唔重建嘅呼叫者」有效；`render()` 本身就係重建者。）
      */
-    this.lastLayerSig = "";
     const cur = this.app.getCurrentChapter();
     this.applyViewBox();
     this.renderLayerControls();
