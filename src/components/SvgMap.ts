@@ -1473,7 +1473,18 @@ export class SvgMap {
         if (route) this.app.setChapter(route.properties.chapters_span[0]);
       },
       // 聚合標記：放大去拆開佢（而唔係選中單一地點）
-      onMarker: (id) => this.zoomToLocation(id),
+      /*
+       * ⚠️ 2026-12-07：原本只係 `zoomToLocation(id)` —— **只縮放，唔選中**。
+       * 後果（用戶報）：「按下地點冇反應」—— 因為地圖已經喺該處時，
+       * 縮放冇視覺變化，面板亦唔會開。
+       *
+       * 修正：先 `setSelectedLocation()`（開面板、同步 URL），再 `zoomToLocation()`。
+       * 次序有意義：選中會令 `render()` 重畫，縮放要喺之後才唔會被覆蓋。
+       */
+      onMarker: (id) => {
+        this.app.setSelectedLocation(id);
+        this.zoomToLocation(id);
+      },
       onEvent: (id) => this.app.setSelectedEvent(id),
     });
   }

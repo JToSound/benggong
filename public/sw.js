@@ -148,26 +148,33 @@ self.addEventListener("fetch", (event) => {
             const len = Number(resp.headers.get("content-length") ?? "0");
             if (resp.ok && !(len > MAX_CACHE_BYTES)) {
               const copy = resp.clone();
-              caches.open(kind === "image" ? IMG_CACHE : SHELL_CACHE).then((c) =>
-                c.put(event.request, copy),
-              );
+              caches
+                .open(kind === "image" ? IMG_CACHE : SHELL_CACHE)
+                .then((c) => c.put(event.request, copy))
+                /*
+                 * `put` 失敗（quota 爆、body 被 abort）唔應該變成
+                 * unhandled rejection —— 快取失敗唔影響今次回應。
+                 */
+                .catch(() => {});
             }
             return resp;
           })
           /*
-           * ⚠️ 冇 catch 嘅後果（實測）：網絡失敗 → unhandled rejection →
-           * console 出 `TypeError: Failed to fetch`（sw.js:129），而且
-           * `respondWith` 永遠唔 resolve → 頁面 fetch 卡死。
-           * 呢個係「點地點之後卡住／白畫面」嘅其中一個成因。
+           * ⚠️ 2026-12-07 修正（上一版改錯）：**唔可以偽造 504**。
+           *
+           * 上一版喺呢度 `.catch(() => new Response("", { status: 504 }))`，
+           * 後果（用戶截圖）：字體請求被 abort（換頁／取消，正常現象）→
+           * SW 回 504 → console 出
+           *   `GET /fonts/noto-serif-tc/026.woff2 net::ERR_ABORTED 504 (Offline (SW))`
+           * 而且字體真係載入失敗。
+           *
+           * 正確做法：讓 rejection **自然傳出去** —— `respondWith` 收到
+           * rejection 就會當網絡錯誤處理（同冇 SW 一樣），瀏覽器自己會
+           * 處理 abort，唔會產生假錯誤。
            */
-          .catch(
-            () =>
-              new Response("", {
-                status: 504,
-                statusText: "Offline (SW)",
-                headers: { "content-type": "text/plain; charset=utf-8" },
-              }),
-          ),
+          .catch((err) => {
+            throw err;
+          }),
     ),
   );
 });

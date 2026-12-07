@@ -1143,3 +1143,51 @@ typecheck 0｜lint 0｜build 0｜vitest（見下）｜pytest 368｜validate ✅�
 3. 分層：主線（首次到訪）＋ 支線（重訪），唔混在一起。
 
 三個方向都屬**設計決策**，需要用戶選。
+
+---
+
+## 30. 兩個實測修正（2026-12-07）
+
+### 30.1 ❌→✅ Service Worker 偽造 504（**我自己造成**）
+用戶截圖：
+```
+GET http://localhost:5174/fonts/noto-serif-tc/026.woff2 net::ERR_ABORTED 504 (Offline (SW))
+```
+根因：上一輪我喺 SW 嘅 cache-first 分支加咗
+`.catch(() => new Response("", { status: 504, statusText: "Offline (SW)" }))`。
+但**請求被 abort（換頁／取消）係正常現象**，SW 唔應該偽造錯誤回應 ——
+後果係字體真係載入失敗 ＋ console 出假錯誤。
+
+**修法**：`.catch((err) => { throw err; })` —— 讓 rejection 自然傳出去，
+`respondWith` 會當網絡錯誤處理（同冇 SW 一樣）。
+另外 `cache.put()` 加 `.catch(() => {})`（quota 爆／body abort 唔應該變成
+unhandled rejection）。
+
+### 30.2 ✅「點地點冇反應」
+根因：`onMarker: (id) => this.zoomToLocation(id)` —— **只縮放，唔選中**。
+地圖已經喺該處時，縮放冇視覺變化 → 用戶覺得「冇反應」。
+
+**修法**：先 `setSelectedLocation(id)`（開面板、同步 URL），再 `zoomToLocation(id)`。
+
+**實測驗證**（點 `.location-marker`）：
+| | 之前 | 之後 |
+|---|---|---|
+| URL | `?chapter=120` | `?location=loc_0378&chapter=120` |
+| 面板 | 「第 120 章 翠林」 | 「← 返第 120 章 / 📍 地點 / 寶琳地鐵站」 |
+
+### 30.3 ⚠️ 「座標／範圍唔準確」——查到設計層面嘅事實
+`render()` 註解明寫 zone 幾何嘅來源：
+```
+成員地點 ≥3 個 → 凸包 + 200 m 外擴（**證據**）
+否則           → 48 邊形近似圓（**估算**，畫虛線）
+```
+→ **zone「範圍」本來就係推導出嚟，唔係量度出嚟**。所以「極度準確」喺現有
+資料之下**物理上做不到** —— 除非提供真實邊界。
+三個選項（需用戶選）：
+1. **唔加 200 m 外擴**，只畫成員地點嘅凸包（更貼近「有據可依」）；
+2. 只畫**成員地點**（點），唔畫面 —— 最誠實，但失去「一帶」嘅感覺；
+3. 資料層新增 `boundary` 欄位，由外部提供真實多邊形（需要新資料來源）。
+
+**「標記位置錯」** 屬 anchor 準確度問題，需要逐個核對原文地名 ——
+可以寫診斷腳本標出可疑 anchor（例如與任何道路／陸地距離過遠、
+多個虛構地點共用同一 anchor），但**唔可以自動判定正確位置**。
