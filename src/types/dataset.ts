@@ -126,6 +126,8 @@ export interface EventProperties extends CoordinateIntegrity {
   spoiler_level: SpoilerLevel;
   /** 對應 location id；null = 未指派（待人手審閱或後續 pipeline） */
   location_id: string | null;
+  /** 地點顯示名（資料一直有；型別之前冇宣告 → 顯示地名要 `as any`）。 */
+  location_name?: string;
   confidence: number;
   review_status: ReviewStatus;
   source: SourceId;

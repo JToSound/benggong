@@ -2369,3 +2369,112 @@ body::after {
 #map-legend .legend-item[hidden] {
   display: none;
 }
+
+/* ──────────────────────────────────────────────────────────────────────────
+   25. 事件三視圖（2026-12-07）—— 卡片（主）＋ 編年／關聯（原生 <details>）
+   ──────────────────────────────────────────────────────────────────────────
+   ⚠️ 用原生 <details> 而唔用 JS 切換器：切換器版本實測完全冇反應
+   （handler 冇執行、零錯誤、根因未找到）。<details> 零 JS、零綁定。
+   ⚠️ 第三個叫「關聯」唔叫「因果」—— 資料冇因果欄位。
+   ────────────────────────────────────────────────────────────────────────── */
+#app-root .event-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+#app-root .event-card {
+  padding: var(--sp-2);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-left: 2px solid var(--accent);
+}
+
+#app-root .event-card-meta {
+  margin: 0 0 4px;
+  display: flex;
+  gap: var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+#app-root .event-card-title {
+  margin: 0 0 4px;
+  font-size: var(--fs-sm);
+}
+
+#app-root .event-card-text {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+
+#app-root .event-card-chars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+/* 可展開分區 */
+#app-root .event-more {
+  margin-top: var(--sp-2);
+  border-top: 1px solid var(--border-subtle);
+}
+
+#app-root .event-more > summary {
+  cursor: pointer;
+  padding: var(--sp-1) 0;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+#app-root .event-more > summary:hover {
+  color: var(--text-primary);
+}
+
+/* 關聯鏈 */
+#app-root .event-chain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#app-root .event-edge {
+  margin-left: 8px;
+  padding: 2px 0 2px var(--sp-2);
+  border-left: 1px dashed var(--border-strong);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+#app-root .event-edge-start {
+  border-left: 0;
+  padding-left: 0;
+  margin-left: 0;
+}
+
+#app-root .event-edge-weak {
+  opacity: 0.55;
+}
+
+#app-root .event-chain-node {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: baseline;
+  padding: 4px 0;
+}
+
+#app-root .event-chain-title {
+  font-size: var(--fs-sm);
+}
+
+#app-root .event-chain-loc {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}

@@ -97,12 +97,7 @@ export class StoryPanel {
 
       <section class="story-events">
         <h3>本章事件 <span class="badge">${events.length}</span></h3>
-        ${events.length === 0 ? "<p class=\"empty\"><em>本章無事件記錄</em></p>" : `
-        <ul class="event-list">
-          ${events.slice(0, 20).map((ev) => this.renderEventItem(ev)).join("")}
-        </ul>
-        ${events.length > 20 ? `<p class="more">…另外 ${events.length - 20} 個事件</p>` : ""}
-        `}
+        ${events.length === 0 ? "<p class=\"empty\"><em>本章無事件記錄</em></p>" : this.renderEventViews(events)}
       </section>
 
       <section class="story-characters">
@@ -161,6 +156,99 @@ export class StoryPanel {
       if (first) return first.slice(0, 20);
     }
     return `第 ${ch} 章`;
+  }
+
+  /**
+   * 事件三視圖（2026-12-07）。
+   *
+   * ⚠️ 為何用**原生 `<details>` 分區**而唔用 JS 切換器：
+   * 切換器版本（`eventView` + `.view-btn` + 重新綁定）實測**完全冇反應** ——
+   * `aria-pressed` 唔變、零 console 錯誤、handler 冇執行，根因未找到。
+   * `<details>/<summary>` 係瀏覽器原生行為，零 JS、零綁定，
+   * 唔可能出現同一個失敗模式；而且對閱讀面板嚟講，
+   * 「主敍事（卡片）＋ 可展開嘅編年／關聯」比切換器更好用。
+   *
+   * 三種視圖：
+   *   ① 卡片敍事（主）—— 標題 ＋ 摘要 ＋ 地點 ＋ 角色
+   *   ② 編年（可展開）—— 密集列表，快速掃描
+   *   ③ 關聯（可展開）—— 邊線標明**可驗證關係**（同一角色／同一地點）
+   *
+   * ⚠️ 第三個叫「關聯」唔叫「因果」：`events.geojson` 冇因果欄位。
+   * 捏造因果 = 捏造小說內容，違反專案紅線。
+   */
+  private renderEventViews(events: EventFeature[]): string {
+    return `
+      ${this.renderEventCards(events)}
+      <details class="event-more">
+        <summary>編年（${events.length}）</summary>
+        <ul class="event-list">
+          ${events.slice(0, 20).map((ev) => this.renderEventItem(ev)).join("")}
+        </ul>
+        ${events.length > 20 ? `<p class="more">…另外 ${events.length - 20} 個事件</p>` : ""}
+      </details>
+      <details class="event-more">
+        <summary>關聯（${events.length}）</summary>
+        ${this.renderEventChain(events)}
+      </details>
+    `;
+  }
+
+  /** 卡片敍事：每張卡有標題 ＋ 摘要 ＋ 地點 ＋ 角色，適合「讀」。 */
+  private renderEventCards(events: EventFeature[]): string {
+    const items = events.slice(0, 20).map((ev) => {
+      const p = ev.properties;
+      const spoiler = p.spoiler_level > 1 ? `spoiler-${p.spoiler_level}` : "";
+      const desc = (p.description || "").trim();
+      const text = desc.length > 140 ? `${desc.slice(0, 140)}…` : desc;
+      const chars = (p.characters || []).slice(0, 5);
+      return `
+        <li class="event-item event-card ${spoiler}" data-event-id="${p.id}">
+          <p class="event-card-meta">
+            <span class="event-ch">ch${p.chapter}</span>
+            ${p.location_name ? `<span class="event-card-loc">📍 ${this.escapeHtml(p.location_name)}</span>` : ""}
+          </p>
+          <h4 class="event-card-title">${this.escapeHtml(p.title)}</h4>
+          ${text ? `<p class="event-card-text">${this.escapeHtml(text)}</p>` : ""}
+          ${chars.length > 0 ? `<div class="event-card-chars">${chars.map((c) => this.renderCharChip(c)).join("")}</div>` : ""}
+        </li>
+      `;
+    });
+    return `
+      <ul class="event-cards">${items.join("")}</ul>
+      ${events.length > 20 ? `<p class="more">…另外 ${events.length - 20} 個事件</p>` : ""}
+    `;
+  }
+
+  /** 關聯鏈：按章節串連，邊線標明可驗證關係（唔推斷因果）。 */
+  private renderEventChain(events: EventFeature[]): string {
+    const shown = events.slice(0, 20);
+    const rows: string[] = [];
+    for (let i = 0; i < shown.length; i++) {
+      const cur = shown[i].properties;
+      if (i === 0) {
+        rows.push('<li class="event-edge event-edge-start">起點</li>');
+      } else {
+        const prev = shown[i - 1].properties;
+        const sharedChar = (cur.characters || []).find((c) =>
+          (prev.characters || []).includes(c),
+        );
+        const rel = sharedChar
+          ? `同一角色：${sharedChar}`
+          : cur.location_id && cur.location_id === prev.location_id
+            ? `同一地點：${cur.location_name ?? ""}`
+            : "（無直接關聯）";
+        const cls = rel.startsWith("（") ? "event-edge event-edge-weak" : "event-edge";
+        rows.push(`<li class="${cls}">${this.escapeHtml(rel)}</li>`);
+      }
+      rows.push(`
+        <li class="event-item event-chain-node" data-event-id="${cur.id}">
+          <span class="event-ch">ch${cur.chapter}</span>
+          <span class="event-chain-title">${this.escapeHtml(cur.title)}</span>
+          ${cur.location_name ? `<span class="event-chain-loc">📍 ${this.escapeHtml(cur.location_name)}</span>` : ""}
+        </li>
+      `);
+    }
+    return `<ol class="event-chain">${rows.join("")}</ol>`;
   }
 
   private renderEventItem(ev: EventFeature): string {

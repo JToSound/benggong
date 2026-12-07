@@ -1227,3 +1227,43 @@ zone 幾何係**推導**：成員地點凸包 + 200 m 外擴，或 48 邊形近�
 ### 31.5 閘門
 pytest **371 passed**（368 + 3 新）｜validate ✅｜audit ✅｜
 管線 idempotent（`test_pipeline_is_idempotent` 通過 → 輸出冇變）
+
+---
+
+## 32. 事件三視圖：改用原生 `<details>`（2026-12-07）
+
+### 32.1 第一次嘗試失敗（已回退）
+JS 切換器（`eventView` ＋ `.view-btn` ＋ 重綁定）：**完全冇反應** ——
+`aria-pressed` 唔變、零 console 錯誤、handler 冇執行。
+兩種觸發都試過（`page.click(force)` / `focus()+Enter`），都無效。
+**根因未找到** → 全部回退，唔留紅燈。
+
+### 32.2 第二次嘗試（成功）：原生 `<details>` 分區
+唔用切換器，改為：
+| 視圖 | 呈現 |
+|---|---|
+| **卡片（主）** | always visible：標題 ＋ 摘要（≤140 字）＋ 地點 ＋ 角色 chips |
+| **編年** | `<details>` 可展開：密集列表（快速掃描） |
+| **關聯** | `<details>` 可展開：鏈接線標明關係 |
+
+**為何呢個一定唔會重蹈覆轍**：`<details>/<summary>` 係瀏覽器**原生**行為 ——
+零 JS、零事件綁定、零狀態。冇 handler 可以「唔執行」。
+
+**為何對閱讀面板更好**：主敍事一眼可見，編年／關聯需要時才展開 ——
+比切換器少一次點擊，亦唔會「切走之後唔記得切返」。
+
+### 32.3 ⚠️ 「關聯」而唔係「因果」
+`events.geojson` **冇因果欄位**（只有 chapter / characters / location_id /
+description / event_type…）。所以鏈接線只標**可從資料驗證**嘅關係：
+`同一角色：X` / `同一地點：X` / `（無直接關聯）`。
+捏造因果 = 捏造小說內容，違反專案紅線。
+
+### 32.4 測試
+`tests/story-views.e2e.test.ts`（3 個）：
+1. 三種視圖同時存在（cards=1、details=2、summary 係「編年」／「關聯」、
+   chain=1、list=1 —— 即使摺疊，內容仍然喺 DOM）；
+2. 邊線文字只可以係三種合法形式（唔可以出現因果推斷）；
+3. 原生 `<details>` 可以展開（`summary.click()` → `open === true`）。
+
+### 32.5 閘門
+typecheck 0｜lint 0｜build 0｜vitest（見下）｜pytest 368
