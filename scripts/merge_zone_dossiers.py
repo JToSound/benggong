@@ -480,6 +480,22 @@ def base_merge(write: bool = True) -> dict[str, Any]:
             radius_src = "unknown"
             range_ev = "冇座標證據，範圍未能推導"
 
+        # ---- 外部提供嘅真實邊界優先（見檔頭 §外部提供嘅真實邊界）----
+        supplied = _SUPPLIED.get(k) or _SUPPLIED.get(str(recs[0].get("name", "")))
+        if supplied:
+            sx = sum(p[0] for p in supplied) / len(supplied)
+            sy = sum(p[1] for p in supplied) / len(supplied)
+            geom = {
+                "type": "Polygon",
+                "coordinates": [[[round(x, 6), round(y, 6)] for x, y in supplied]],
+            }
+            radius = max(haversine_m((sx, sy), p) for p in supplied)
+            radius_src = "supplied"
+            range_ev = "由外部提供嘅真實邊界（非推導）"
+            boundary_source = "supplied"
+        else:
+            boundary_source = "derived"
+
         if geom is None:
             continue
 
@@ -554,6 +570,59 @@ def base_merge(write: bool = True) -> dict[str, Any]:
     # ⚠️ B4：**唔再**做反向連結（寫 `zone_ids`）。三層 join 由
     # `infer_zone_membership.py` 負責 —— 兩個寫手會互相覆蓋。
     return stats
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 外部提供嘅真實邊界（2026-12-07）
+# ─────────────────────────────────────────────────────────────────────────────
+#
+# 為何需要：zone 幾何係**推導**出嚟（成員地點凸包 + 200 m 外擴，或 48 邊形近似圓），
+# 唔係量度出嚟 —— 所以「範圍準確」喺推導法之下物理上做不到。
+#
+# 機制：如果 `data/private/zone-boundaries.geojson` 存在，就用**真實多邊形**
+# 覆寫對應 zone 嘅幾何，並標 `boundary_source: "supplied"`。
+# 檔案唔存在時行為完全不變（輸出 byte-identical）。
+#
+# 檔案格式（FeatureCollection）：
+#   { "type":"FeatureCollection", "features":[
+#       { "type":"Feature",
+#         "properties": { "name": "大本營" },          ← 用 zone 名稱配對（唔用 hash id，方便人手維護）
+#         "geometry": { "type":"Polygon", "coordinates": [[[lon,lat], …]] } } ] }
+#
+# ⚠️ 唔可以捏造：呢個檔案只可以放**有來源**嘅邊界（例如實測座標、官方圖則）。
+#    冇來源就唔好填 —— 寧願保留推導值同 `spatial_precision` 嘅誠實標記。
+def _default_boundaries_path() -> Path:
+    """預設路徑（延遲計算 —— 模組層嘅 `ROOT` 喺本段之後才定義）。"""
+    return Path(__file__).resolve().parents[1] / "data" / "private" / "zone-boundaries.geojson"
+
+
+def load_supplied_boundaries(
+    path: Path | None = None,
+) -> dict[str, list[tuple[float, float]]]:
+    """讀取外部提供嘅 zone 邊界；檔案唔存在就回空 dict（行為不變）。"""
+    if path is None:
+        path = _default_boundaries_path()
+    if not path.exists():
+        return {}
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise SystemExit(f"[zone-boundaries] 讀取失敗：{path}：{exc}") from exc
+    out: dict[str, list[tuple[float, float]]] = {}
+    for feat in raw.get("features", []):
+        props = feat.get("properties") or {}
+        name = str(props.get("name") or "").strip()
+        geom = feat.get("geometry") or {}
+        if not name or geom.get("type") != "Polygon":
+            continue
+        ring = [(float(x), float(y)) for x, y in geom["coordinates"][0]]
+        if len(ring) < 4:
+            continue
+        out[name] = ring
+    return out
+
+
+_SUPPLIED = load_supplied_boundaries()
 
 
 def _circle(

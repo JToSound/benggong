@@ -1191,3 +1191,39 @@ unhandled rejection）。
 **「標記位置錯」** 屬 anchor 準確度問題，需要逐個核對原文地名 ——
 可以寫診斷腳本標出可疑 anchor（例如與任何道路／陸地距離過遠、
 多個虛構地點共用同一 anchor），但**唔可以自動判定正確位置**。
+
+---
+
+## 31. zone 範圍：新增「外部提供真實邊界」機制（2026-12-07）
+
+### 31.1 背景
+zone 幾何係**推導**：成員地點凸包 + 200 m 外擴，或 48 邊形近似圓。
+用戶要求「範圍極度準確」→ 推導法物理上做不到。
+
+### 31.2 機制（已實作）
+新增 `scripts/merge_zone_dossiers.py` 嘅 `load_supplied_boundaries()`：
+讀 `data/private/zone-boundaries.geojson`（FeatureCollection，按 **zone 名稱** 配對），
+存在就用**真實多邊形**覆寫，並標：
+- `radius_source: "supplied"`
+- `range_evidence: "由外部提供嘅真實邊界（非推導）"`
+
+**檔案唔存在時輸出 byte-identical**（`_SUPPLIED = {}`）→ 唔會改動現有資料。
+
+### 31.3 測試
+`tests/test_zone_boundaries.py`（3 個）：
+1. 冇檔案 → 空 dict；
+2. 按名稱正確解析環座標；
+3. 冇名稱／非 Polygon／環少於 4 點 → 一律跳過。
+
+### 31.4 ⚠️ 仍然缺嘅係**資料**
+機制已就緒，但**冇真實邊界資料**。要令範圍真正準確，需要提供
+`data/private/zone-boundaries.geojson`，來源可以是：
+1. 實地量測／官方圖則（最權威）；
+2. OSM building footprint（需注意 ODbL 授權同 attribution）；
+3. 人手在地圖上描（**專案禁止人手參與** → 除非改為「用腳本從公開資料抽取」）。
+
+**冇來源就唔好填** —— 寧願保留推導值同 `spatial_precision` 嘅誠實標記。
+
+### 31.5 閘門
+pytest **371 passed**（368 + 3 新）｜validate ✅｜audit ✅｜
+管線 idempotent（`test_pipeline_is_idempotent` 通過 → 輸出冇變）
