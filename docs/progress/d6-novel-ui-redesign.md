@@ -662,3 +662,12 @@ typecheck 0｜lint 0｜build 0｜**vitest 57 檔/772**｜**pytest 368**｜
 已改為 `locator.focus()` + `keyboard.press("Enter")` —— 一樣派發真 click，
 但唔經 hit-test／navigation 等待（同 MEMORY #42 一致）。
 改後全套連續綠燈。
+
+### 18.6 附帶：修好一個長期 flake
+`map-interaction` 嘅「輕觸要選中、拖曳要平移」喺全套高負載下會卡喺
+**waiting for scheduled navigations to finish**（`click action done` 之後 15–30s），
+但單獨跑 14/14 通過。根因係嗰一步用 `page.click(force:true)` 做**設定**
+（還原可點區域），唔係被測行為。
+已改為 `locator.focus()` + `keyboard.press("Enter")` —— 一樣派發真 click，
+但唔經 hit-test／navigation 等待（同 MEMORY #42 一致）。
+改後全套連續綠燈。
