@@ -100,16 +100,51 @@ export class ChapterStrip {
   updateSelection(): void {
     const cur = this.app.getCurrentChapter();
     const pills = this.root.querySelectorAll(".ch-pill");
+    /*
+     * Roving tabindex（2026-12-07）
+     * ----------------------------
+     * 198 個 `<button class="ch-pill">` 全部原生可聚焦 → 鍵盤用戶要按 **198 次
+     * Tab** 才過得章節條（實測）。改用 WAI-ARIA 嘅 roving tabindex：
+     *   · 只有**當前章** `tabindex="0"`，其餘 `-1` → 章節條只佔 1 個 Tab 停點；
+     *   · 換章仍然用**全域箭頭鍵**（`app.ts` 已處理 ArrowLeft/Right、j/k）
+     *     → 鍵盤功能冇減少，只係唔再逐個 pill 停；
+     *   · `aria-live` 仍然播報改章（`#strip-live`）。
+     * 為何唔用 `content-visibility`：佢只跳過渲染，**唔會**把元素移出 Tab 序。
+     */
+    const active = document.activeElement;
+    const focusInStrip =
+      active instanceof HTMLElement && active.classList.contains("ch-pill");
     pills.forEach((p) => {
       p.classList.remove("active");
       // P1-3：目前章節嘅程式化狀態（唔再只有視覺 class）
       p.removeAttribute("aria-current");
+      /*
+       * Roving tabindex（2026-12-07）
+       * ----------------------------
+       * 198 個 `<button class="ch-pill">` 全部原生可聚焦 → 鍵盤用戶要按 **198 次
+       * Tab** 才過得章節條。改用 WAI-ARIA roving tabindex：只有當前章
+       * `tabindex="0"`，其餘 `-1` → 章節條只佔 **1 個** Tab 停點。
+       * 換章仍然用**全域箭頭鍵**（`app.ts` 已處理 ArrowLeft/Right、j/k），
+       * 鍵盤功能冇減少，只係唔再逐個 pill 停；`#strip-live` 照樣播報改章。
+       * ⚠️ 唔用 `content-visibility`：佢只跳過渲染，**唔會**把元素移出 Tab 序。
+       */
+      p.setAttribute("tabindex", "-1");
+      p.setAttribute("tabindex", "-1");
     });
     const target = this.root.querySelector<HTMLElement>(`.ch-pill[data-ch="${cur}"]`);
     if (target) {
       target.classList.add("active");
       target.setAttribute("aria-current", "true");
+      // roving：當前章係章節條唯一嘅 Tab 停點
+      target.setAttribute("tabindex", "0");
+      target.setAttribute("tabindex", "0");
       this.scrollPillIntoView(target);
+      // 如果焦點本來喺章節條，換章之後要跟住移動（roving 嘅標準行為）
+      if (focusInStrip) target.focus({ preventScroll: true });
+    } else {
+      // 邊界：`cur` 唔在任何 pill 之內 → 至少留一個 Tab 停點，唔好令章節條無法到達
+      const first = pills[0] as HTMLElement | undefined;
+      first?.setAttribute("tabindex", "0");
     }
     const numEl = this.root.querySelector("#strip-ch-num");
     if (numEl) numEl.textContent = String(cur);

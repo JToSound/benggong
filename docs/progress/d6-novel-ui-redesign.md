@@ -671,3 +671,41 @@ typecheck 0｜lint 0｜build 0｜**vitest 57 檔/772**｜**pytest 368**｜
 已改為 `locator.focus()` + `keyboard.press("Enter")` —— 一樣派發真 click，
 但唔經 hit-test／navigation 等待（同 MEMORY #42 一致）。
 改後全套連續綠燈。
+
+---
+
+## 19. 第三項：章節條 roving tabindex（2026-12-07）
+
+### 19.1 量測（before）
+| 指標 | 之前 |
+|---|---|
+| `.ch-pill` DOM 節點 | 198 |
+| **可 Tab 的 `.ch-pill`** | **198** |
+| **全頁 Tab 停點** | **230** |
+
+→ 鍵盤用戶要按 198 次 Tab 才過得章節條。
+
+### 19.2 為何唔用 `content-visibility`
+`content-visibility: auto` 只**跳過渲染**，唔會把元素移出 Tab 序 —— 對呢個問題無效。
+
+### 19.3 做法：WAI-ARIA roving tabindex
+`ChapterStrip.updateSelection()`：
+- 全部 pill `tabindex="-1"`；
+- **當前章** `tabindex="0"`；
+- 換章仍然用**全域箭頭鍵**（`app.ts` 已有 ArrowLeft/Right、j/k）→
+  鍵盤功能冇減少，只係唔再逐個 pill 停；
+- `#strip-live`（`aria-live`）照樣播報改章。
+
+### 19.4 量測（after）
+| 指標 | 之前 | 之後 |
+|---|---|---|
+| `.ch-pill` DOM 節點 | 198 | **198**（契約不變） |
+| 可 Tab 的 `.ch-pill` | 198 | **1** |
+| 全頁 Tab 停點 | 230 | **33** |
+
+**−197 個 Tab 停點**，而 DOM 契約（198 個 pill）同鍵盤換章功能都冇改。
+
+### 19.5 閘門
+typecheck 0｜lint 0｜build 0｜**vitest 57 檔/772**｜**pytest 368**｜
+`a11y-keyboard` 14/14｜validate ✅｜audit ✅
+（`tabindex` 唔影響像素 → 視覺基線無需重生）
