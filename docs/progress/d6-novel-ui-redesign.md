@@ -758,3 +758,39 @@ typecheck 0｜lint 0｜build 0｜**vitest 57 檔/772**｜**pytest 368**｜
 typecheck 0｜lint 0｜build 0｜**vitest 771/772**（1 個失敗 = `map-interaction`
 嘅長期 flake，240s 逾時；本輪無預算重跑）｜HTML 註解掃描：`src/` 與
 `index.html` 均 0 命中
+
+---
+
+## 21. 崩潰批（第 1 步）：Service Worker 三個實測 bug（2026-12-07）
+
+### 21.1 證據（用戶截圖）
+- Console：`Uncaught (in promise) TypeError: Failed to fetch` at **`sw.js:129`**（×3）
+- Network：`?layers=zones%2Cnest%2Coutposts…` 同 `index-*.css` 都係 **0 byte**
+- 中間：「**Render process gone**」＝ renderer 崩潰（即用戶講嘅 Out of Memory）
+
+### 21.2 三個 bug（都已修）
+| # | 問題 | 後果 |
+|---|---|---|
+| 1 | 導航回應用 `event.request`（連 `?layers=…&zone=…&ch=…`）做 cache key | **每種 query 組合都存一份 index.html → SHELL_CACHE 無上限增長** |
+| 2 | cache-first 分支嘅 `fetch()` **冇 `.catch()`** | 網絡失敗 → unhandled rejection（截圖紅字）＋ `respondWith` 永不 resolve → 頁面 fetch 卡死 |
+| 3 | 每個回應都 `resp.clone()` 再 `cache.put` | 大檔（例如 14 MB basemap）喺記憶體存在**兩份** |
+
+### 21.3 修法
+```js
+const SHELL_KEY = "./index.html";              // canonical key（唔含 query）
+const MAX_CACHE_BYTES = 4 * 1024 * 1024;       // 超過就唔快取
+// 導航：c.put(SHELL_KEY, copy)
+// cache-first：if (resp.ok && !(len > MAX_CACHE_BYTES)) … 
+//              .catch(() => new Response("", { status: 504 }))
+```
+
+### 21.4 誠實邊界
+`?layers=…` 出現喺 Network 面板，正好對應用戶「每改一次圖層就多一份快取」嘅
+行為 → **bug #1 係 OOM 嘅高度可疑成因**，但我**未能**直接證明 renderer OOM
+由佢引起（renderer 同 SW 係唔同 process）。
+若 OOM 仍然出現，下一步要用 Chrome Memory 面板對比「改 100 次圖層」前後嘅
+JS heap 同 Cache Storage 條目數。
+
+### 21.5 閘門
+typecheck 0｜lint 0｜build 0（`dist/sw.js` 已含新常數）｜**vitest 57 檔/772**｜
+**pytest 368**｜validate ✅｜audit ✅

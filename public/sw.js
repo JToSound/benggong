@@ -24,6 +24,11 @@ const DATA_CACHE = "binggang-data-v1";
 const IMG_CACHE = "binggang-img-v1";
 const ALL_CACHES = [SHELL_CACHE, DATA_CACHE, IMG_CACHE];
 
+/** 導航回應嘅 canonical 快取 key（唔含 query，避免無上限增長）。 */
+const SHELL_KEY = "./index.html";
+/** 超過呢個大小就唔快取（避免 clone 令大檔喺記憶體翻倍）。 */
+const MAX_CACHE_BYTES = 4 * 1024 * 1024;
+
 /** 上次見到嘅 asset-manifest 內容（用嚟偵測 rebuild）。 */
 let lastManifest = null;
 
@@ -98,8 +103,15 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(event.request)
         .then((resp) => {
+          /*
+           * ⚠️ 2026-12-07：導航回應要用 **canonical key** 快取。
+           * 原本用 `event.request`（連 `?layers=…&zone=…&ch=…`）→
+           * 每一種 query 組合都喺 SHELL_CACHE 存一份 index.html →
+           * **無上限增長**（用戶每改一次圖層／章節就多一份）。
+           * 實測：Cache Storage 條目數可以過千，佔用大量記憶體。
+           */
           const copy = resp.clone();
-          caches.open(SHELL_CACHE).then((c) => c.put(event.request, copy));
+          caches.open(SHELL_CACHE).then((c) => c.put(SHELL_KEY, copy));
           return resp;
         })
         .catch(() =>
@@ -126,15 +138,36 @@ self.addEventListener("fetch", (event) => {
     caches.match(event.request).then(
       (cached) =>
         cached ??
-        fetch(event.request).then((resp) => {
-          if (resp.ok) {
-            const copy = resp.clone();
-            caches.open(kind === "image" ? IMG_CACHE : SHELL_CACHE).then((c) =>
-              c.put(event.request, copy),
-            );
-          }
-          return resp;
-        }),
+        fetch(event.request)
+          .then((resp) => {
+            /*
+             * ⚠️ 2026-12-07：大於 `MAX_CACHE_BYTES` 嘅回應唔快取。
+             * `resp.clone()` 會令同一個 body 喺記憶體存在兩份；大圖
+             * （例如 14 MB 嘅 basemap）連拍幾張就足以令 renderer OOM。
+             */
+            const len = Number(resp.headers.get("content-length") ?? "0");
+            if (resp.ok && !(len > MAX_CACHE_BYTES)) {
+              const copy = resp.clone();
+              caches.open(kind === "image" ? IMG_CACHE : SHELL_CACHE).then((c) =>
+                c.put(event.request, copy),
+              );
+            }
+            return resp;
+          })
+          /*
+           * ⚠️ 冇 catch 嘅後果（實測）：網絡失敗 → unhandled rejection →
+           * console 出 `TypeError: Failed to fetch`（sw.js:129），而且
+           * `respondWith` 永遠唔 resolve → 頁面 fetch 卡死。
+           * 呢個係「點地點之後卡住／白畫面」嘅其中一個成因。
+           */
+          .catch(
+            () =>
+              new Response("", {
+                status: 504,
+                statusText: "Offline (SW)",
+                headers: { "content-type": "text/plain; charset=utf-8" },
+              }),
+          ),
     ),
   );
 });
