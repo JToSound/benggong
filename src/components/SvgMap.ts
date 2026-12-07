@@ -945,10 +945,10 @@ export class SvgMap {
                       aria-expanded="true" aria-controls="map-legend"
                       title="摺疊／展開圖例 / Collapse legend">▾</button>
             </div>
-            <div class="legend-item"><span class="dot dot-event-current"></span><span data-i18n="legend.event-current">本章事件</span></div>
-            <div class="legend-item"><span class="dot dot-event-other"></span><span data-i18n="legend.event-other">其他章事件</span></div>
-            <div class="legend-item"><span class="dot dot-loc-real"></span><span data-i18n="legend.loc-real">真實地點</span></div>
-            <div class="legend-item"><span class="dot dot-loc-fictional"></span><span data-i18n="legend.loc-fictional">虛構地點</span></div>
+            <div class="legend-item" data-layer-for="events"><span class="dot dot-event-current"></span><span data-i18n="legend.event-current">本章事件</span></div>
+            <div class="legend-item" data-layer-for="events"><span class="dot dot-event-other"></span><span data-i18n="legend.event-other">其他章事件</span></div>
+            <div class="legend-item" data-layer-for="detail"><span class="dot dot-loc-real"></span><span data-i18n="legend.loc-real">真實地點</span></div>
+            <div class="legend-item" data-layer-for="detail"><span class="dot dot-loc-fictional"></span><span data-i18n="legend.loc-fictional">虛構地點</span></div>
             <div class="legend-item"><span class="dot dot-selected"></span><span data-i18n="legend.selected">選中</span></div>
             ${/*
               B6：Zone 圖例三通道（spec §4 硬性 —— 唔可以只靠顏色）。
@@ -961,19 +961,19 @@ export class SvgMap {
               其中幾個），新增嘅 key 一定要同時加入 LEGEND_ZH / LEGEND_EN，
               否則切語言時會變成空白。
             */ ""}
-            <div class="legend-item">
+            <div class="legend-item" data-layer-for="zones">
               <span class="area area-survivor"></span>
               <svg class="legend-pattern" data-pattern="solid" viewBox="0 0 8 8" aria-hidden="true"><rect width="8" height="8" fill="url(#legend-pat-solid)"/></svg>
               <svg class="legend-glyph" viewBox="0 0 1 1" aria-hidden="true"><use href="#zone-glyph-shield"/></svg>
               <span data-i18n="legend.zone-survivor">倖存區（安全）</span>
             </div>
-            <div class="legend-item">
+            <div class="legend-item" data-layer-for="nests">
               <span class="area area-nest"></span>
               <svg class="legend-pattern" data-pattern="hatch" viewBox="0 0 8 8" aria-hidden="true"><rect width="8" height="8" fill="url(#legend-pat-hatch)"/></svg>
               <svg class="legend-glyph" viewBox="0 0 1 1" aria-hidden="true"><use href="#zone-glyph-biohazard"/></svg>
               <span data-i18n="legend.zone-nest">病窩（危險）</span>
             </div>
-            <div class="legend-item">
+            <div class="legend-item" data-layer-for="outposts">
               <span class="area area-outpost"></span>
               <svg class="legend-pattern" data-pattern="contour" viewBox="0 0 8 8" aria-hidden="true"><rect width="8" height="8" fill="url(#legend-pat-contour)"/></svg>
               <svg class="legend-glyph" viewBox="0 0 1 1" aria-hidden="true"><use href="#zone-glyph-flag"/></svg>
@@ -985,7 +985,7 @@ export class SvgMap {
               <svg class="legend-glyph" viewBox="0 0 1 1" aria-hidden="true"><use href="#zone-glyph-flag"/></svg>
               <span data-i18n="legend.zone-estimated">虛線＝範圍係估算</span>
             </div>
-            <div class="legend-item"><span class="line route-legend"></span><span data-i18n="legend.route">角色路線（僅真實地點之間）</span></div>
+            <div class="legend-item" data-layer-for="routes"><span class="line route-legend"></span><span data-i18n="legend.route">角色路線（僅真實地點之間）</span></div>
           </div>
         </div>
         ${/*
@@ -1364,6 +1364,22 @@ export class SvgMap {
     set("data-off-events", !s.events);
     set("data-off-routes", !s.routes);
     set("data-off-detail", !s.detail);
+
+    /*
+     * 圖例跟隨圖層狀態（2026-12-07）
+     * ----------------------------
+     * 之前關閉「病窩」之後，圖例仍然列住病窩 —— 圖層與圖例講兩件事。
+     * 而家每個圖例項目帶 `data-layer-for`，由同一份 `layerState` 驅動，
+     * 兩者永遠一致。圖例喺靜態模板（唔會被 `render()` 重建），所以
+     * 寫一次 `hidden` 就夠。
+     */
+    const legend = this.root.querySelector("#map-legend");
+    if (legend) {
+      legend.querySelectorAll<HTMLElement>("[data-layer-for]").forEach((el) => {
+        const key = el.dataset.layerFor as keyof LayerFlags;
+        el.hidden = !s[key];
+      });
+    }
   }
 
   /**

@@ -2363,3 +2363,9 @@ body::after {
 #map-pane .layer-toggle[aria-pressed="true"] .layer-toggle__dot {
   background: currentColor;
 }
+
+/* 圖例項目跟隨圖層狀態（`hidden` 要寫死，唔可以靠 UA stylesheet —— 
+   `.legend-item` 有自己嘅 `display`，會蓋過 `[hidden]`） */
+#map-legend .legend-item[hidden] {
+  display: none;
+}
