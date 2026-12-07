@@ -1,9 +1,51 @@
+import { readFile, writeFile } from "node:fs/promises";
+
+import { transformWithEsbuild } from "vite";
 import { configDefaults, defineConfig } from "vitest/config";
+
+/**
+ * 建置時壓縮 `public/sw.js` → `dist/sw.js`。
+ *
+ * 為何需要（2026-12-07 實測）
+ * --------------------------
+ * `public/` 係**原樣複製**，唔經 Vite 嘅 minifier。所以 `sw.js` 入面所有
+ * 內部筆記（「實測」「⚠️」「P0-4」等）都會喺 DevTools → Sources 一覽無遺
+ * —— 呢個就係用戶報「F12 仍然見到唔應該存在嘅內容」嘅來源。
+ *
+ * 為何用 esbuild 而唔用 regex 刪註解：
+ * `sw.js` 有 `https://…` 字串，naive 咁刪 `//` 會**整爛 URL**。
+ * esbuild 係真正嘅 parser，安全。
+ */
+function minifyServiceWorker(): {
+  name: string;
+  apply: "build";
+  closeBundle: () => Promise<void>;
+} {
+  return {
+    name: "binggang:minify-service-worker",
+    apply: "build",
+    async closeBundle() {
+      try {
+        const src = await readFile("public/sw.js", "utf8");
+        const out = await transformWithEsbuild(src, "sw.js", {
+          minify: true,
+          target: "es2020",
+        });
+        await writeFile("dist/sw.js", out.code, "utf8");
+      } catch (e) {
+        // 唔可以靜默失敗：SW 冇更新 = 用戶永遠見到舊版（正是「舊版本佔用」嘅成因）
+        console.error("[build] sw.js 壓縮失敗", e);
+        throw e;
+      }
+    },
+  };
+}
 
 // 《病港》互動地圖 Vite 設定
 // GitHub Pages base path 由 .env 嘅 VITE_BASE_PATH 控制
 export default defineConfig({
   base: process.env.VITE_BASE_PATH || "/",
+  plugins: [minifyServiceWorker()],
   build: {
     outDir: "dist",
     sourcemap: false,

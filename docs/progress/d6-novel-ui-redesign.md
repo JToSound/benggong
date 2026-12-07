@@ -830,3 +830,54 @@ JS heap 同 Cache Storage 條目數。
 ### 21.5 閘門
 typecheck 0｜lint 0｜build 0（`dist/sw.js` 已含新常數）｜**vitest 57 檔/772**｜
 **pytest 368**｜validate ✅｜audit ✅
+
+---
+
+## 22. F12 洩漏（第二輪）＋ 圖層持久化診斷（2026-12-07）
+
+### 22.1 ✅ F12 洩漏：真正來源係 `dist/sw.js`
+上一輪清咗 **HTML 註解**（12 處），但用戶報「仍然存在」。掃描 `dist/` 之後
+發現唯一命中：
+
+| 檔案 | 內部筆記命中 |
+|---|---|
+| `dist/sw.js` | **6** |
+| `dist/index.html` / `dist/assets/*.js` / `*.css` | 0 |
+
+原因：`public/` 係**原樣複製**，唔經 Vite 嘅 minifier → `sw.js` 所有註解
+（「實測」「⚠️」「P0-4」）都喺 DevTools → Sources 一覽無遺。
+
+**修法**：新增 Vite plugin `binggang:minify-service-worker`，`closeBundle` 時用
+**esbuild** 壓縮 `public/sw.js` → `dist/sw.js`。
+為何用 esbuild 而唔用 regex：`sw.js` 有 `https://…` 字串，naive 刪 `//` 會整爛 URL。
+
+**結果**：`dist/sw.js` 由 ~8 KB → **1,994 bytes**，內部筆記命中 **0**，`node --check` 通過。
+
+### 22.2 ⚠️ 圖層持久化：根因已收窄，但**未修好**
+加了逐次記錄（`applyLayerState` 每次呼叫都記 sig / zones / 即時 hidden 數）：
+
+| 時間 | sig | zones | 進入時 hidden |
+|---|---|---|---|
+| t=3668 | `0111001` | false | 11 ✅（設定成功） |
+| t=4046 | `0111001` | false | **0** ❌（元素已被重建） |
+| t=4387 | `0111001` | false | 0 |
+| t=4746 | `0111001` | false | 0 |
+| 之後 | — | — | **0（最終 live 值）** |
+
+結論：**重建發生喺 `applyLayerState()` 之後**，而該重建路徑唔會再套用圖層狀態。
+已排除 `lastLayerSig` 短路（每次 `render()` 開頭都清咗）。
+
+**已加 `tests/layer-persistence.e2e.test.ts`，並標為 `it.fails`**：
+- 唔刪走，因為佢係**活的記錄**；
+- 一旦有人修好，測試會**反過來失敗**，逼人改返 `it` —— 唔會靜靜雞腐爛。
+
+### 22.3 下一步（已收窄到一條線）
+1. 喺 zone 元素建立處加 `MutationObserver`（或 `console.trace`）→ 捉出「第二次重建」
+   嘅呼叫棧；
+2. 或者改用**架構性修法**：唔再逐個元素寫 `hidden`，而係喺穩定祖先
+   `#svg-map` 寫 `data-off-zones` 等屬性 ＋ CSS `display:none` —— 任何重建都
+   自動繼承，唔會再漏。
+
+### 22.4 閘門
+typecheck 0｜lint 0｜build 0｜`dist/sw.js` 內部筆記 0｜
+`layer-persistence`（`it.fails`）如預期失敗
