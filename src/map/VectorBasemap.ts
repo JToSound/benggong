@@ -109,17 +109,35 @@ const LABEL_MIN_LEVEL: Record<number, BasemapLevel> = {
 };
 
 /** 標籤等級 → 字級（像素）／字重。顏色由目前 palette 決定。 */
+/**
+ * 每個 LOD 嘅**標籤預算**（2026-12-07）。
+ *
+ * 為何需要：碰撞網格只保證「唔重疊」，唔保證「唔擠」。實測 level 2 之下
+ * 6 個 rank 全開 → 上百個 10px 地名，變成一堵字牆（用戶報「中段 zoom 標籤密集」）。
+ * `candidates` 已按 rank 排序（`labelOrder` 由 rank 排），所以按迭代次序
+ * 截斷 = 按重要性截斷。
+ *
+ * 數值取捨：level 0（全港總覽）只需要主要地名；level 2（街區）可以密啲，
+ * 但仍然要留白。以 1440×756 計，64 個標籤約佔畫面 3.5%（可讀而唔擁擠）。
+ */
+const LABEL_BUDGET: Record<BasemapLevel, number> = { 0: 26, 1: 48, 2: 64 };
+
 const LABEL_SIZE: Array<{ size: number; weight: number }> = [
   { size: 17, weight: 700 },
   { size: 13.5, weight: 600 },
   { size: 11.5, weight: 600 },
   { size: 10.5, weight: 500 },
-  { size: 10, weight: 500 },
-  { size: 9.5, weight: 400 },
+  { size: 10.5, weight: 500 },
+  { size: 10.5, weight: 400 },
 ];
 
+/*
+ * 標籤用**襯線**（2026-12-07）——「古籍地圖」之下，地名應該似印在紙上，
+ * 唔應該用 UI 嘅無襯線。`Noto Serif TC` 已本機 bundled（見 font-serif.css）。
+ * 若字型未載入，canvas 會 fallback 落後面嘅系統襯線，唔會變豆腐。
+ */
 const LABEL_FONT_STACK =
-  '"Noto Sans TC", "PingFang HK", "Microsoft JhengHei", system-ui, sans-serif';
+  '"Noto Serif TC", "Songti TC", "PMingLiU", "MingLiU", Georgia, serif';
 
 /**
  * 標籤字體字串（按 rank 預先算好）。
@@ -924,6 +942,8 @@ export class VectorBasemap {
       }
     };
 
+    const budget = LABEL_BUDGET[this.level] ?? 64;
+    let drawn = 0;
     const drawnNames = new Set<string>();
     /** 目前 `ctx.font` 對應嘅 rank（-1 = 未設定）。見下面嘅指派守門。 */
     let curRank = -1;
@@ -944,8 +964,10 @@ export class VectorBasemap {
         h: st.size + 4,
       };
       if (hits(box)) continue;
+      if (drawn >= budget) continue;
       insert(box);
       drawnNames.add(p.n);
+      drawn += 1;
       /*
        * ⚠️ 唔可以用 sprite 快取（實測否決，2026-09-24）
        * ------------------------------------------------

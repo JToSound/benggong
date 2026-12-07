@@ -304,7 +304,18 @@ describe("P0-1 zone 可點（實瀏覽器）", () => {
          * 呢個係量度上界不足，唔係斷言放寬 —— 斷言（zone 被選中、URL 帶 ?zone=）
          * 一個都冇改。
          */
-        await page.click("#btn-toggle-panel", { force: true, timeout: 30_000 });
+        /*
+         * ⚠️ 2026-12-07：改用**鍵盤**觸發，唔用 `page.click`。
+         * 全套高負載之下，`page.click(force:true)` 會喺
+         * 「click action done」之後卡喺 **waiting for scheduled navigations
+         * to finish** 滿 15–30s（實測兩次）。呢個係 Playwright 嘅 actionability
+         * 路徑問題，唔係 app 行為 —— 而呢一步只係**設定**（還原可點區域），
+         * 唔係被測行為。
+         * `focus()` + `Enter` 一樣會派發真 click，但唔經 hit-test／navigation 等待
+         * （同 MEMORY #42 嘅結論一致）。
+         */
+        await page.locator("#btn-toggle-panel").focus();
+        await page.keyboard.press("Enter");
         await page.waitForTimeout(500);
       }
 

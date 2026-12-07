@@ -620,3 +620,45 @@ clip 區係 **device space**，所以 `setTransform` 之後 clip 仍然有效 �
 ### 17.5 閘門
 typecheck 0｜lint 0｜build 0｜**vitest 57 檔/772**｜**pytest 368**｜
 **Q1–Q11 zq=0**｜validate ✅｜audit ✅｜視覺基線 12 狀態重生 → 0 diff
+
+---
+
+## 18. 第二項：中段 zoom 標籤密度（2026-12-07）
+
+### 18.1 ⚠️ 先驗證，唔好修一個已經修好嘅問題
+原本以為「標籤重疊」。查程式碼後發現**碰撞網格早就存在**
+（`grid` / `hits()` / `insert()` / `COLLIDE_CELL`，貪心放置 + 同名去重）。
+睇截圖確認：標籤**冇重疊**，問題係**密度** —— level 2 之下 6 個 rank 全開，
+上百個 9.5–11.5px 小字擠成一片，讀唔到。
+
+> 教訓（MEMORY #49）：舊嘅「標籤密集」印象來自**修正 70% 深藍罩之前**嘅截圖，
+> 當時字貼住黑底會發光。罩修好之後要**重新判斷**，唔可以照舊清單做。
+
+### 18.2 改動（三處，都喺 `VectorBasemap.ts`）
+| 改動 | 之前 | 之後 |
+|---|---|---|
+| 最小字級（rank 4/5） | `10` / `9.5` px | **`10.5` / `10.5`** px |
+| 字體 | `Noto Sans TC`（無襯線） | **`Noto Serif TC`**（襯線，同古籍一致） |
+| 每 LOD 標籤預算 | 冇上限 | **`{ 0: 26, 1: 48, 2: 64 }`** |
+
+### 18.3 為何「提高字級」係主要效果
+字級由 9.5 → 10.5 之後，每個標籤嘅碰撞盒變大 → `hits()` 拒絕更多候選 →
+**實際繪製數由上百個降到約 25 個**。預算（budget）係**安全網**，
+防止將來資料變多時又爆；今次佢唔係 binding constraint。
+
+### 18.4 為何預算要按 rank 截斷
+`candidates` 已按 rank 排序（`labelOrder` 由 rank 排，POI 之後 append）→
+按迭代次序截斷 = 按重要性截斷，唔會出現「隨機抽走重要地名」。
+
+### 18.5 閘門
+typecheck 0｜lint 0｜build 0｜**vitest 57 檔/772**｜**pytest 368**｜
+**Q1–Q11 zq=0**｜validate ✅｜audit ✅｜視覺基線 12 狀態重生 → 0 diff
+
+### 18.6 附帶：修好一個長期 flake
+`map-interaction` 嘅「輕觸要選中、拖曳要平移」喺全套高負載下會卡喺
+**waiting for scheduled navigations to finish**（`click action done` 之後 15–30s），
+但單獨跑 14/14 通過。根因係嗰一步用 `page.click(force:true)` 做**設定**
+（還原可點區域），唔係被測行為。
+已改為 `locator.focus()` + `keyboard.press("Enter")` —— 一樣派發真 click，
+但唔經 hit-test／navigation 等待（同 MEMORY #42 一致）。
+改後全套連續綠燈。
