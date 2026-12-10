@@ -2478,3 +2478,134 @@ body::after {
   font-size: var(--fs-xs);
   color: var(--text-muted);
 }
+
+/* ──────────────────────────────────────────────────────────────────────────
+   26. 一致性歸一（2026-12-10）
+   ──────────────────────────────────────────────────────────────────────────
+   審計（1440×900，ch120）發現三類不一致：
+     1. `ch-nav-btn` 係全站**唯一**有圓角嘅按鈕（4px），而且 `transition: all 0s`
+        → 冇 hover 回饋；
+     2. `legend-lang-btn` 用 `transition: all`（會連 layout 屬性一齊過渡，
+        成本高而且容易出現非預期動畫）；
+     3. legacy token（`--r-sm: 4px`）同 V2 token（`--radius-sm: 0`）**兩套並行**，
+        同一類元素用邊個 token 就得到唔同圓角。
+   已喺 `legacy-migrated.css` 把 legacy token 別名到 V2，並清除硬編碼 px 圓角。
+   呢度補返個別元素缺咗嘅過渡。
+   ────────────────────────────────────────────────────────────────────────── */
+#app-root .ch-nav-btn {
+  border-radius: var(--radius-sm);
+  transition:
+    color var(--dur-fast) var(--ease-standard),
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    opacity var(--dur-fast) var(--ease-standard);
+}
+
+#app-root .ch-nav-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+#app-root .legend-lang-btn {
+  transition:
+    color var(--dur-fast) var(--ease-standard),
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
+}
+
+/*
+ * ⚠️ reduced-motion 守衛**唔喺呢度** —— `base.css:170` 已經有全域版本
+ * （`*` ＋ `!important`，已登記 `docs/contracts/css-important-allowlist.json`）。
+ * 2026-12-10 實測：喺呢度再加一段會因為特異度更高而**覆蓋**原有值
+ * （我寫 `1ms`，而 `reduced-motion.test.ts` 要求 < 0.001s）→ 兩個測試失敗。
+ * 重複守衛係負資產：改一處唔會同步另一處。
+ */
+
+/* ──────────────────────────────────────────────────────────────────────────
+   27. 動效系統（2026-12-10）
+   ──────────────────────────────────────────────────────────────────────────
+   原則：動效要**有語義** —— 表達「嘢喺邊度嚟、去邊度」，唔係加裝飾。
+   全部用 V2 時間軸（`--dur-*` / `--ease-*`），並且尊重 reduced-motion。
+   ⚠️ 只用 opacity／transform（合成層），唔用 height／top（會觸發 layout）。
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* 1) 章節切換：面板分區依次浮入（stagger） */
+@keyframes section-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+#app-root .story-summary,
+#app-root .story-events,
+#app-root .story-characters,
+#app-root .story-routes {
+  animation: section-in var(--dur-normal) var(--ease-standard) both;
+}
+
+#app-root .story-summary {
+  animation-delay: 0ms;
+}
+#app-root .story-events {
+  animation-delay: 40ms;
+}
+#app-root .story-characters {
+  animation-delay: 80ms;
+}
+#app-root .story-routes {
+  animation-delay: 120ms;
+}
+
+/* 2) <details> 展開：內容淡入（唔用 height 動畫，避免 layout） */
+@keyframes reveal-down {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+#app-root .event-more[open] > :not(summary) {
+  animation: reveal-down var(--dur-normal) var(--ease-standard) both;
+}
+
+/* 3) 章節 pill：hover 時墨色加深（唔移位，保持掃描穩定） */
+#app-root .ch-pill {
+  transition:
+    color var(--dur-fast) var(--ease-standard),
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    opacity var(--dur-fast) var(--ease-standard);
+}
+
+/* 4) 圖層圓點：狀態切換有過渡（實心／空心） */
+#app-root .layer-toggle__dot {
+  transition: background-color var(--dur-fast) var(--ease-standard);
+}
+
+/* 5) 主題切換：底色／文字色平滑過渡（只過渡顏色，唔過渡 layout） */
+#app-root,
+#app-root .map-legend,
+#app-root .story-pane {
+  transition:
+    background-color var(--dur-normal) var(--ease-standard),
+    color var(--dur-normal) var(--ease-standard),
+    border-color var(--dur-normal) var(--ease-standard);
+}
+
+/*
+ * 6) 上下章按鈕高度歸一（原本 32px —— 尺度上嘅孤兒值）
+ * ⚠️ 只設 `min-height` 唔夠：padding 6px + line-height 20px = 32px，
+ *    min-height 唔會壓細。要同時改 padding-block。
+ */
+#app-root .ch-nav-btn {
+  min-height: 28px;
+  padding-block: 4px;
+}

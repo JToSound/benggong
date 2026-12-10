@@ -99,10 +99,10 @@
   --sp-6: 32px;
 
   /* ---- 圓角 ---- */
-  --r-sm: 4px;
-  --r-md: 8px;
+  --r-sm: var(--radius-sm); /* 別名到 V2（0）—— 兩套 token 係「風格唔一致」嘅根因 */
+  --r-md: var(--radius-md); /* 別名到 V2（1px） */
   --r-lg: 12px;
-  --r-full: 999px;
+  --r-full: var(--radius-pill);
 
   /* ---- 字級 ---- */
   --fs-xs: 11px;
@@ -112,8 +112,8 @@
   --fs-lg: 16px;
   --fs-xl: 20px;
 
-  --transition: 180ms cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-fast: 120ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition: var(--dur-normal) var(--ease-standard); /* 統一到 V2 時間軸 */
+  --transition-fast: var(--dur-fast) var(--ease-standard);
 }
 
 * { box-sizing: border-box; }
@@ -190,7 +190,7 @@ html, body {
   padding: 1px 6px;
   background: var(--accent-red);
   color: white;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   font-size: 10px;
   font-weight: 600;
   margin-left: 4px;
@@ -201,7 +201,7 @@ html, body {
   color: var(--fg-primary);
   border: 1px solid var(--border);
   padding: 6px 12px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-size: 13px;
   cursor: pointer;
   transition: var(--transition);
@@ -233,7 +233,7 @@ html, body {
   background: var(--bg-elevated);
   color: var(--fg-secondary);
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
@@ -396,7 +396,7 @@ html, body {
   font-size: 11px;
   background: rgba(10, 14, 20, 0.7);
   padding: 4px 8px;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
 }
 
@@ -431,7 +431,7 @@ html, body {
   background: transparent;
   color: var(--accent-blue);
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: 10px;
   font-weight: 600;
@@ -478,7 +478,7 @@ html, body {
 .dot-loc-real      { background: #e67e22; }
 .dot-loc-fictional { background: #9b59b6; }
 .dot-selected      { background: #ffeb3b; }
-.route-legend      { background: #F39C12; border-radius: 2px; }
+.route-legend      { background: #F39C12; border-radius: var(--radius-sm); }
 
 /* 區域圖例樣本：半透明填色 + 邊框，同地圖上嘅區域圓形一致。
    實線 = 有證據嘅範圍；虛線 = 估算範圍。 */
@@ -512,7 +512,7 @@ html, body {
   background: var(--bg-elevated);
   color: var(--fg-primary);
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: 16px;
   font-weight: 600;
@@ -567,7 +567,7 @@ html, body {
   background: var(--accent-red);
   color: white;
   padding: 1px 6px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   font-size: 10px;
 }
 .story-summary p {
@@ -595,7 +595,7 @@ html, body {
   padding: 6px 8px;
   background: var(--bg-elevated);
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: 12px;
   transition: var(--transition);
@@ -671,7 +671,7 @@ html, body {
   color: var(--fg-primary);
   border: 1px solid var(--border);
   padding: 6px 12px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: 12px;
 }
@@ -698,7 +698,7 @@ html, body {
 .modal-content {
   background: var(--bg-light);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   max-width: 600px;
   width: 90%;
   max-height: 80vh;
@@ -727,7 +727,7 @@ html, body {
   display: inline-block;
   background: var(--bg-elevated);
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   padding: 1px 5px;
   font-family: monospace;
   font-size: 11px;
@@ -749,7 +749,7 @@ html, body {
   border: 1px solid var(--border);
   padding: 8px 12px;
   font-size: 14px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   margin-right: 12px;
 }
 #search-input:focus { outline: none; border-color: var(--accent-blue); }
@@ -779,7 +779,7 @@ html, body {
 .result-type {
   font-size: 10px;
   padding: 2px 6px;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   font-weight: 600;
   text-transform: uppercase;
 }
@@ -811,7 +811,7 @@ html, body {
   background: var(--bg-light);
   border: 1px solid var(--border);
   border-left: 4px solid #e74c3c;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   line-height: 1.7;
 }
 .bg-error-panel h2 {
@@ -823,7 +823,7 @@ html, body {
   margin: 0 0 12px;
   padding: 10px 12px;
   background: rgba(231, 76, 60, 0.08);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 13px;
   color: var(--fg-primary);
@@ -837,7 +837,7 @@ html, body {
 .bg-error-hint code {
   padding: 2px 6px;
   background: rgba(255, 255, 255, 0.08);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   font-size: 13px;
 }
 .bg-retry-btn {
@@ -1747,7 +1747,10 @@ html, body {
   backdrop-filter: blur(8px);
   border: 1px solid var(--hairline);
   color: var(--fg-primary);
-  transition: all var(--transition-fast);
+  transition:/n    color var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    opacity var(--transition-fast);
 }
 .map-ctrl:hover {
   background: var(--hud-cyan);
@@ -2011,7 +2014,10 @@ html, body {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--hairline);
   clip-path: var(--hud-clip-sm);
-  transition: all var(--transition-fast);
+  transition:/n    color var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    opacity var(--transition-fast);
 }
 .zd-chip:hover {
   border-color: var(--zd-accent);
@@ -2074,7 +2080,10 @@ html, body {
   background: rgba(255, 255, 255, 0.035);
   border: 1px solid transparent;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition:/n    color var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    opacity var(--transition-fast);
 }
 .zd-ch:hover {
   background: var(--hud-cyan-faint);
@@ -2325,7 +2334,10 @@ html, body {
   backdrop-filter: blur(8px);
   border: 1px solid var(--hairline);
   color: var(--fg-primary);
-  transition: all var(--transition-fast);
+  transition:/n    color var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    opacity var(--transition-fast);
 }
 .map-ctrl:hover {
   background: var(--hud-cyan);
@@ -2601,7 +2613,10 @@ html, body {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--hairline);
   clip-path: var(--hud-clip-sm);
-  transition: all var(--transition-fast);
+  transition:/n    color var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    opacity var(--transition-fast);
 }
 .zd-chip:hover {
   border-color: var(--zd-accent);
@@ -2664,7 +2679,10 @@ html, body {
   background: rgba(255, 255, 255, 0.035);
   border: 1px solid transparent;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition:/n    color var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    opacity var(--transition-fast);
 }
 .zd-ch:hover {
   background: var(--hud-cyan-faint);
@@ -2923,7 +2941,7 @@ html, body {
   max-width: 340px;
   background: var(--color-surface, #1a252f);
   border: 1px solid var(--color-border, #2c3e50);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding: 16px;
   z-index: 1000;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
@@ -2936,7 +2954,7 @@ html, body {
 }#bg-search-input {
   width: min(280px, 40vw);
   padding: 6px 12px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--color-border, #2c3e50);
   background: rgba(236, 240, 241, 0.08);
   color: var(--color-text, #ecf0f1);
@@ -3005,7 +3023,7 @@ html, body {
 }#bg-about-close {
   margin-top: 16px;
   padding: 8px 20px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   border: none;
   background: var(--color-accent, #f39c12);
   color: var(--color-surface, #1a252f);

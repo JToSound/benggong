@@ -1371,3 +1371,63 @@ if (!zm.evidenced) {
 ### 35.5 效果
 ch198 截圖：大虛線圓消失，換成小點＋淡光暈；仍然保留一個橙色虛線多邊形
 （有證據嘅凸包）—— 一眼分得出「實測」同「估算」。
+
+---
+
+## 36. UI 一致性 ＋ 動效系統（2026-12-10）
+
+### 36.1 量測先行（唔靠感覺）
+寫咗審計探針 `artifacts/ui-recon/audit-ui.mjs`，量 6 組互動元素嘅
+高度／圓角／字級／過渡／邊框。結果：
+
+| 組件 | 圓角 | 過渡 | 高度 |
+|---|---|---|---|
+| nav-btn | 0 | 明確 | 28 |
+| layer-toggle | 0 | 明確 | 44 |
+| ch-pill | 0 | 明確 | 28 |
+| **ch-nav-btn** | **4px** ← 全站唯一 | **`all 0s`** ← 冇過渡 | **32** |
+| map-controls | 0 | 明確 | 44 |
+| **legend-lang-btn** | 0 | **`all 0.12s`** | 24 |
+
+### 36.2 根因係**系統性**，唔係個別元素
+| Token | 值 | 出處 |
+|---|---|---|
+| `--radius-sm` / `--radius-md` | **0 / 1px** | `tokens.css`（V2） |
+| `--r-sm` / `--r-md` | **4px / 8px** | `legacy-migrated.css`（舊） |
+
+**兩套 token 並行** → 同一類元素用邊個 token 就得到唔同圓角。
+另外 `--transition: 180ms` 同 V2 `--dur-normal: 220ms` 亦係兩套時間軸。
+
+### 36.3 修法
+1. legacy token **別名**到 V2：`--r-sm: var(--radius-sm)`、`--transition: var(--dur-normal) var(--ease-standard)` …
+2. **20 處硬編碼 px 圓角** → `var(--radius-sm)`；
+3. **6 處 `transition: all`** → 明確屬性（`color` / `background-color` / `border-color` / `opacity`）；
+4. `ch-nav-btn` 補過渡 ＋ `padding-block: 4px`（32 → 28）；
+5. 高度尺度收斂為 **24 / 28 / 44** 三個值。
+
+### 36.4 動效系統（純 CSS，零 JS 綁定）
+| 動效 | 做法 | 為何 |
+|---|---|---|
+| 章節切換 stagger | 4 個 section 依次浮入（0/40/80/120ms） | 表達「內容係新嘅」 |
+| `<details>` 展開 | 內容淡入 ＋ 上移 4px | 原生元素，零 JS |
+| 圖層圓點 | 背景色過渡 | 狀態切換可讀 |
+| 主題切換 | 顏色 220ms 過渡 | 避免「硬切」 |
+| **reduced-motion** | **沿用** `base.css:170` 嘅全域守衛（`*` ＋ `!important`） | 無障礙硬性要求 |
+
+> ⚠️ 我一度喺 `novel.css` 再加一段 `1ms !important` 守衛 —— **錯**。
+> `base.css:170` 已經有全域版本（已登記 allowlist）。我嗰段特異度更高，
+> 覆蓋咗原有值（`reduced-motion.test.ts` 要求 < 0.001s，`1ms` 剛好超標）→
+> 兩個測試同時失敗。**重複守衛係負資產**：改一處唔會同步另一處。已移除。
+
+⚠️ 全部只用 `opacity` / `transform` / 顏色（合成層），**唔用 height／top** —— 避免 layout。
+
+### 36.5 測試
+`tests/ui-consistency.e2e.test.ts`（5 個）：
+1. 全部互動元素圓角 = 0；
+2. 冇任何元素用 `transition: all`；
+3. 每個互動元素都有過渡（hover 有回饋）；
+4. 高度只有 `[24, 28, 44]` 三個值；
+5. `prefers-reduced-motion: reduce` 之下過渡 ≤ 2ms。
+
+### 36.6 閘門
+typecheck 0｜lint 0｜build 0｜vitest（見下）｜pytest 371
